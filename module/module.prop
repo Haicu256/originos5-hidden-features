@@ -3,4 +3,5 @@ name=OriginOS 5 Hidden Features Unlock
 version=v2.2.0
 versionCode=220
 author=Haicu256
+updateJson=https://raw.githubusercontent.com/Haicu256/originos5-hidden-features/main/update.json
 description=Mở khóa 19 tính năng ẩn độc lập 100% có phần cứng hỗ trợ trên OriginOS 5 (Android 15) kèm WebUI bật/tắt riêng từng tính năng, chỉ dẫn vị trí menu và tự động khóa/đồng bộ các mục Game Space khi phát hiện module gamecube_z9(CN). Không daemon, không mount /vendor.
