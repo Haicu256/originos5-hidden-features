@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.haicu256.originos5.companion"
+    android:versionCode="305"
+    android:versionName="3.0.0">
+
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
+
+    <application
+        android:label="OriginOS 5 Companion"
+        android:hasCode="true"
+        android:extractNativeLibs="false">
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="Companion LSPosed cho module OriginOS 5 Hidden Features Unlock v3.0.0: FCM Fix, Đảo Origin, Giữ nền tàng hình, Trình cài đặt, Camera ZEISS, Chặn OTA, Circle to Search, Bảo mật &amp; Giao diện. Điều khiển 100% qua WebUI của module KernelSU." />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
+    </application>
+</manifest>

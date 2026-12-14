@@ -6,157 +6,566 @@
 <title>OriginOS 5 Hidden Features</title>
 <style>
   :root {
-    --bg: #0b0e14;
-    --card: #151a24;
-    --card-border: rgba(255,255,255,0.08);
-    --text: #eef2f8;
-    --muted: #93a1b8;
-    --accent: #3b82f6;
-    --accent-soft: rgba(59,130,246,0.16);
-    --loc-text: #7dd3fc;
-    --ok: #22c55e;
-    --warn: #f59e0b;
-    --lock: #fb923c;
-    --danger: #ef4444;
-    --switch-off: #2c3547;
+    --bg: #000000;
+    --card: #161618;
+    --card-active: #1f1f23;
+    --hairline: rgba(255,255,255,0.08);
+    --text: #f5f5f7;
+    --muted: #8e8e93;
+    --sub: #a1a1aa;
+    --accent: #2f7bff;
+    --accent-soft: rgba(47,123,255,0.14);
+    --danger: #ff453a;
+    --danger-soft: rgba(255,69,58,0.14);
+    --warn: #ff9f0a;
+    --warn-soft: rgba(255,159,10,0.14);
+    --ok: #30d158;
+    --switch-off: #323236;
+    --search-bg: #1c1c1e;
+    --icon-bg: rgba(255,255,255,0.07);
+    --icon-fg: #d4d4d8;
+    --sheet-bg: #1c1c1e;
   }
   @media (prefers-color-scheme: light) {
     :root {
-      --bg: #f3f6fb;
+      --bg: #f3f4f6;
       --card: #ffffff;
-      --card-border: rgba(15,23,42,0.08);
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #2563eb;
-      --accent-soft: rgba(37,99,235,0.10);
-      --loc-text: #0369a1;
-      --lock: #c2410c;
-      --switch-off: #cbd5e1;
+      --card-active: #f1f5f9;
+      --hairline: rgba(15,23,42,0.07);
+      --text: #111827;
+      --muted: #6b7280;
+      --sub: #4b5563;
+      --accent: #1a6dff;
+      --accent-soft: rgba(26,109,255,0.10);
+      --danger: #dc2626;
+      --danger-soft: rgba(220,38,38,0.10);
+      --warn: #d97706;
+      --warn-soft: rgba(217,119,6,0.11);
+      --ok: #16a34a;
+      --switch-off: #d1d5db;
+      --search-bg: #e9ecf0;
+      --icon-bg: rgba(15,23,42,0.055);
+      --icon-fg: #374151;
+      --sheet-bg: #ffffff;
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0;
-    padding: 16px 14px 40px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Vivo Sans", "Roboto", "Segoe UI", sans-serif;
     background: var(--bg);
     color: var(--text);
-    line-height: 1.45;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
   }
-  .hero {
-    background: linear-gradient(135deg, rgba(59,130,246,0.22), rgba(14,165,233,0.12));
-    border: 1px solid var(--card-border);
-    border-radius: 20px;
-    padding: 18px 16px;
+  .page {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 14px 16px 48px;
+  }
+  .page.hidden { display: none; }
+
+  /* Large native OriginOS / iOS style page title */
+  .top-header {
+    padding: 10px 2px 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .top-title {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+  .top-sub {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .count-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 5px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Subpage sticky top bar */
+  .nav-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 0 12px;
+    margin-bottom: 4px;
+  }
+  .back-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 4px 6px 0;
+    cursor: pointer;
+  }
+  .nav-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    flex: 1;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-stat {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  /* Clean pill search bar */
+  .search-box {
+    position: relative;
     margin-bottom: 14px;
   }
-  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .hero h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
-  .hero p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-  .badge {
-    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-    background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    display: flex;
   }
-  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .pill {
-    font-size: 11px; padding: 4px 9px; border-radius: 999px;
-    background: var(--card); border: 1px solid var(--card-border); color: var(--muted);
+  .search-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 36px 0 38px;
+    border: none;
+    border-radius: 12px;
+    background: var(--search-bg);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
   }
-  .pill strong { color: var(--text); }
-  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-  .btn {
-    border: 1px solid var(--card-border); background: var(--card); color: var(--text);
-    border-radius: 14px; padding: 10px 8px; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; text-align: center; transition: opacity 0.15s, transform 0.1s;
+  .search-input::placeholder { color: var(--muted); }
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 14px;
+    cursor: pointer;
+    display: none;
   }
-  .btn:active { transform: scale(0.97); opacity: 0.85; }
-  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
-  .btn.danger { color: var(--danger); }
-  .section-title {
-    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
-    color: var(--muted); margin: 16px 4px 8px;
+  .search-clear.show { display: inline-flex; align-items: center; justify-content: center; }
+
+  /* Subtle status strip / companion alert */
+  .status-strip {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
+  .status-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: var(--ok);
+  }
+  .dot.warn { background: var(--warn); }
+  .status-text { font-size: 13px; font-weight: 500; }
+  .status-meta { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .mini-btn {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Section header (Tier 1: Miuix / OriginOS muted uppercase/title) */
+  .sec-hdr {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 0 14px;
+    margin: 18px 0 7px;
+    letter-spacing: 0.2px;
+  }
+  .sec-hdr:first-of-type { margin-top: 6px; }
+
+  /* Grouped inset card */
   .card {
     background: var(--card);
-    border: 1px solid var(--card-border);
     border-radius: 18px;
     overflow: hidden;
   }
-  .row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 14px 14px;
-    border-bottom: 1px solid var(--card-border);
+
+  /* Home category row */
+  .cat-row {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 15px;
+    cursor: pointer;
+    transition: background 0.12s;
+    position: relative;
   }
-  .row:last-child { border-bottom: none; }
-  .row-info { flex: 1; min-width: 0; }
-  .row-title { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .tag-sr {
-    font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px;
-    background: rgba(245,158,11,0.16); color: var(--warn);
+  .cat-row:active { background: var(--card-active); }
+  .cat-row + .cat-row::before {
+    content: "";
+    position: absolute;
+    left: 62px; right: 15px; top: 0;
+    height: 1px;
+    background: var(--hairline);
   }
-  .tag-lock {
-    font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px;
-    background: rgba(251,146,60,0.16); color: var(--lock);
+  .cat-icon {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--icon-bg);
+    color: var(--icon-fg);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
   }
-  .row-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .row-loc { font-size: 11.5px; color: var(--loc-text); margin-top: 4px; font-weight: 500; }
-  .row-lock { font-size: 11.5px; color: var(--lock); margin-top: 4px; font-weight: 500; }
-  .row-prop { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; color: var(--muted); opacity: 0.78; margin-top: 3px; word-break: break-all; }
+  .cat-body { flex: 1; min-width: 0; }
+  .cat-name { font-size: 15px; font-weight: 600; }
+  .cat-brief {
+    font-size: 12.5px; color: var(--muted); margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cat-right {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    color: var(--muted); font-size: 13px; font-weight: 500;
+  }
+
+  /* Feature toggle row (clean, breathable, 2 lines max) */
+  .feat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 15px;
+    position: relative;
+  }
+  .feat-row + .feat-row::before {
+    content: "";
+    position: absolute;
+    left: 15px; right: 15px; top: 0;
+    height: 1px;
+    background: var(--hairline);
+  }
+  .feat-info { flex: 1; min-width: 0; cursor: pointer; }
+  .feat-title {
+    font-size: 14.8px;
+    font-weight: 550;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .feat-sub {
+    font-size: 12.4px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .feat-sub .sr-note { color: var(--warn); font-weight: 500; }
+  .feat-sub .lock-note { color: var(--warn); font-weight: 500; }
+  .feat-warn {
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 4px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .risk-pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--danger);
+    background: var(--danger-soft);
+    padding: 1px 7px;
+    border-radius: 6px;
+  }
+  .list-link {
+    margin-top: 6px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 2px 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  /* Action row (text button style inside card) */
+  .act-row {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 14.8px;
+    font-weight: 500;
+    padding: 14px 16px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+  }
+  .act-row:active { background: var(--card-active); }
+  .act-row + .act-row::before {
+    content: "";
+    position: absolute;
+    left: 16px; right: 16px; top: 0;
+    height: 1px;
+    background: var(--hairline);
+  }
+  .act-row.primary { color: var(--accent); font-weight: 600; }
+  .act-row.danger { color: var(--danger); }
+  .act-row:disabled { opacity: 0.45; cursor: not-allowed; }
+  .act-hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+  /* Native OriginOS / iOS pill toggle */
   .switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider {
     position: absolute; inset: 0; border-radius: 999px;
-    background: var(--switch-off); transition: background 0.2s; cursor: pointer;
+    background: var(--switch-off);
+    transition: background 0.22s ease;
+    cursor: pointer;
   }
   .slider::before {
-    content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
-    border-radius: 50%; background: #fff; transition: transform 0.2s;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    content: "";
+    position: absolute;
+    width: 22px; height: 22px;
+    left: 3px; top: 3px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.22);
   }
   .switch input:checked + .slider { background: var(--accent); }
   .switch input:checked + .slider::before { transform: translateX(20px); }
-  .switch input:disabled + .slider { opacity: 0.45; cursor: not-allowed; }
-  .note {
-    margin-top: 16px; padding: 12px 14px; border-radius: 14px;
-    background: var(--card); border: 1px solid var(--card-border);
-    font-size: 12px; color: var(--muted);
+  .switch input:disabled + .slider { opacity: 0.4; cursor: not-allowed; }
+
+  .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13.5px; }
+  .foot-note {
+    margin-top: 18px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
   }
+
+  /* Bottom Sheet (Feature Detail & App Picker) */
+  .sheet-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.52);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+  }
+  .sheet-bg.show { display: flex; }
+  .sheet {
+    width: 100%; max-width: 560px; max-height: 82vh;
+    background: var(--sheet-bg);
+    border-radius: 22px 22px 0 0;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sheet-handle {
+    width: 36px; height: 4px; border-radius: 99px;
+    background: var(--hairline);
+    margin: 10px auto 2px;
+  }
+  .sheet-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px 12px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .sheet-hdr h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .sheet-close {
+    border: none; background: var(--icon-bg); color: var(--text);
+    width: 28px; height: 28px; border-radius: 50%; font-size: 13px; cursor: pointer;
+  }
+  .sheet-body { padding: 14px 18px 22px; overflow-y: auto; }
+  .detail-block { margin-bottom: 14px; }
+  .detail-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+  .detail-val { font-size: 13.8px; color: var(--text); }
+  .detail-code {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 11.5px; color: var(--sub);
+    background: var(--search-bg); padding: 8px 10px; border-radius: 10px;
+    word-break: break-all;
+  }
+
+  .picker-tools { padding: 12px 16px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .picker-add { display: flex; gap: 8px; }
+  .picker-add .search-input { padding: 0 12px; }
+  .picker-list { flex: 1; overflow-y: auto; padding: 0 16px 12px; }
+  .app-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 2px; border-bottom: 1px solid var(--hairline); font-size: 13px;
+  }
+  .app-row label { flex: 1; word-break: break-all; cursor: pointer; }
+  .app-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .sheet-foot {
+    display: flex; gap: 10px; padding: 12px 16px 18px;
+    border-top: 1px solid var(--hairline);
+  }
+  .btn-pill {
+    flex: 1; height: 42px; border-radius: 12px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    background: var(--search-bg); color: var(--text);
+  }
+  .btn-pill.primary { background: var(--accent); color: #fff; }
+  .btn-pill.danger { color: var(--danger); }
+
   .toast {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
-    background: #1e293b; color: #f8fafc; padding: 10px 16px; border-radius: 999px;
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+    background: #1c1c1e; color: #f5f5f7; padding: 10px 16px; border-radius: 999px;
     font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s; box-shadow: 0 6px 20px rgba(0,0,0,0.35);
-    max-width: 90vw; text-align: center; z-index: 99;
+    transition: opacity 0.18s, transform 0.18s;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    max-width: 90vw; text-align: center; z-index: 200;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
-  <div class="hero">
-    <div class="hero-top">
+
+  <!-- HOME VIEW -->
+  <div class="page" id="homePage">
+    <div class="top-header">
       <div>
-        <h1>OriginOS 5 Hidden Features</h1>
-        <p id="subInfo">Đang đọc trạng thái thiết bị...</p>
+        <h1 class="top-title">OriginOS 5</h1>
+        <p class="top-sub" id="subInfo">Đang tải trạng thái...</p>
       </div>
-      <span class="badge" id="countBadge">...</span>
+      <span class="count-pill" id="countBadge">...</span>
     </div>
-    <div class="pills">
-      <span class="pill">FPS trần: <strong id="pFps">-</strong></span>
-      <span class="pill">Giới hạn sạc: <strong id="pChg">-</strong></span>
-      <span class="pill">DC Dimming: <strong id="pDc">-</strong></span>
+
+    <div class="search-box">
+      <span class="search-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </span>
+      <input class="search-input" id="searchInput" type="search" placeholder="Tìm tính năng (FCM, Đảo, Zeiss, OTA...)">
+      <button class="search-clear" id="searchClear" aria-label="Xóa">✕</button>
+    </div>
+
+    <div id="searchResults" style="display:none"></div>
+
+    <div id="homeBody">
+      <div class="status-strip" id="statusStrip">
+        <div class="status-left">
+          <span class="dot" id="statusDot"></span>
+          <div>
+            <div class="status-text" id="statusTitle">Đang kiểm tra Companion...</div>
+            <div class="status-meta" id="statusMeta">...</div>
+          </div>
+        </div>
+        <button class="mini-btn" id="btnInstallComp" style="display:none">Cài APK</button>
+      </div>
+
+      <div class="sec-hdr">Danh mục tính năng</div>
+      <div class="card" id="categoryList"></div>
+
+      <div class="sec-hdr">Thao tác nhanh</div>
+      <div class="card">
+        <button class="act-row" id="btnRefresh">
+          <span>Làm mới trạng thái</span>
+          <span class="act-hint">Đọc lại từ máy</span>
+        </button>
+        <button class="act-row danger" id="btnReset">
+          <span>Tắt toàn bộ về mặc định gốc</span>
+          <span class="act-hint">Hoàn tác mọi mục</span>
+        </button>
+      </div>
+
+      <div class="foot-note">Chạm vào tên từng tính năng để xem hướng dẫn vị trí menu và thông số kỹ thuật.</div>
     </div>
   </div>
 
-  <div class="actions">
-    <button class="btn primary" id="btnEnableAll">Bật tất cả</button>
-    <button class="btn" id="btnRefresh">Làm mới</button>
-    <button class="btn danger" id="btnReset">Về gốc</button>
+  <!-- CATEGORY DETAIL VIEW -->
+  <div class="page hidden" id="detailPage">
+    <div class="nav-bar">
+      <button class="back-btn" id="btnBack">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Danh mục</span>
+      </button>
+      <div class="nav-title" id="detailTitle">...</div>
+      <div class="nav-stat" id="detailStat">0/0</div>
+    </div>
+    <div id="detailContent"></div>
   </div>
 
-  <div id="sections"></div>
+  <!-- FEATURE INFO BOTTOM SHEET -->
+  <div class="sheet-bg" id="infoSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hdr">
+        <h3 id="infoTitle">Chi tiết</h3>
+        <button class="sheet-close" id="infoClose">✕</button>
+      </div>
+      <div class="sheet-body" id="infoBody"></div>
+    </div>
+  </div>
 
-  <div class="note">
-    <strong>Lưu ý:</strong> Các mục gắn nhãn <span class="tag-sr">Soft Reboot</span> dùng thuộc tính <code>ro.*</code> hoặc cần tải lại dịch vụ hệ thống — hãy bấm <strong>Soft Reboot</strong> trong KernelSU Manager sau khi thay đổi để có hiệu lực hoàn toàn. Các mục gắn nhãn <span class="tag-lock">Theo gamecube_z9(CN)</span> tự động khóa và đồng bộ theo WebUI của module <code>gamecube_z9(CN)</code>.
+  <!-- APP PICKER BOTTOM SHEET -->
+  <div class="sheet-bg" id="pickerSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hdr">
+        <h3 id="pickerTitle">Chọn ứng dụng</h3>
+        <button class="sheet-close" id="pickerClose">✕</button>
+      </div>
+      <div class="picker-tools">
+        <div style="font-size:12.5px;color:var(--muted)" id="pickerHint"></div>
+        <input class="search-input" style="padding:0 12px" id="pickerSearch" type="search" placeholder="Lọc theo tên gói (com.zing.zalo, youtube...)">
+        <div class="picker-add">
+          <input class="search-input" id="pickerCustom" type="text" placeholder="Thêm package thủ công...">
+          <button class="mini-btn" id="pickerAddBtn" style="border-radius:12px">+ Thêm</button>
+        </div>
+      </div>
+      <div class="picker-list" id="pickerList"></div>
+      <div class="sheet-foot">
+        <button class="btn-pill danger" id="pickerClear">Xóa hết</button>
+        <button class="btn-pill primary" id="pickerSave">Lưu danh sách</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -165,122 +574,444 @@
 (function () {
   const CTL = "/data/adb/modules/originos5_hidden_features/feature_ctl.sh";
 
-  const GROUPS = [
+  const ICONS = {
+    bell: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    layers: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="3"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg>',
+    sun: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>',
+    camera: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    sliders: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M4.93 4.93l2.12 2.12m9.9 9.9l2.12 2.12M3 12h3m12 0h3M4.93 19.07l2.12-2.12m9.9-9.9l2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg>',
+    shield: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+  };
+
+  const CATEGORIES = [
     {
-      title: "Pin & Sạc thông minh",
-      items: [
-        { key: "charge_limit", name: "Giới hạn % sạc pin (80–100%)", sr: false,
-          desc: "Mở thanh chọn mức dừng sạc 80% / 85% / 90% / 95% / 100% để bảo vệ pin.",
-          loc: "Cài đặt › Pin › Tình trạng pin & Sạc › Giới hạn sạc pin",
-          prop: "persist.vivo.charge_capacity_up_limit_support=1" },
-        { key: "bypass_charge", name: "Sạc nhánh toàn cục (Bypass Charge)", sr: false,
-          desc: "Cấp nguồn trực tiếp cho máy khi cắm sạc không đi qua pin, giảm nóng khi dùng nặng.",
-          loc: "Thanh bên Game (vuốt cạnh khi chơi) › Sạc nhánh · Cài đặt › Pin › Tình trạng pin & Sạc",
-          prop: "persist.vivo.all_bypass_charge_support=1" },
-        { key: "disable_charge", name: "Ngắt sạc thủ công (Disable Charge)", sr: false,
-          desc: "Mở tùy chọn tạm ngắt dòng sạc vào pin dù vẫn đang cắm cáp.",
-          loc: "Cài đặt › Pin › Tình trạng pin & Sạc (tùy chọn bảo vệ/ngắt sạc)",
-          prop: "persist.vivo.disable_charge_support=1" }
+      id: "notif",
+      icon: "bell",
+      title: "Thông báo & Chạy nền",
+      brief: "FCM Fix, giữ nền chọn app, huy hiệu Badge, Heads-Up",
+      sections: [
+        {
+          title: "FCM & Đánh thức ứng dụng",
+          items: [
+            { key: "fcm_fix", name: "FCM Fix cốt lõi cho OriginOS 5", tier: "lsp", sr: true,
+              short: "Gỡ lọc CN autostart, tự rã băng & đánh thức push (sạch 3 xanh)",
+              listKey: "fcm_allow_pkgs", listHint: "Để trống = áp dụng cho tất cả ứng dụng (Force-Stop/Giữ thông báo tự ưu tiên Zalo, Messenger, Telegram, WhatsApp, Discord, Gmail).",
+              desc: "Chạy 100% trong system_server (không đụng GMS): bơm FCM vào UNFILTER_ACTION_MAP như ROM TW, gắn FLAG_INCLUDE_STOPPED_PACKAGES, bỏ chặn Bringup và tự rã băng QuickFrozen.",
+              loc: "Tự động áp dụng ở System Framework (không ảnh hưởng 3 xanh Play Integrity)",
+              prop: "AMS#broadcastIntentLocked + VivoBroadcastQueue + VivoBringup + FreezeState" },
+            { key: "fcm_force_stop_wake", name: "Nhận tin nhắn sau khi Buộc dừng", tier: "lsp", sr: false,
+              short: "Bấm Force Stop vẫn sạch RAM nhưng tin nhắn/cuộc gọi đánh thức lại được",
+              desc: "Khi bấm Buộc dừng Zalo/Messenger/app trong danh sách FCM, tiến trình vẫn tắt sạch RAM nhưng giữ FLAG_STOPPED=false để tin nhắn & cuộc gọi VoIP đánh thức ngay.",
+              loc: "Hệ thống quản lý gói (System Framework · 0% rủi ro GMS)",
+              prop: "PackageManagerService / PackageManagerInternalBase#setPackageStoppedState" },
+            { key: "fcm_keep_notif", name: "Giữ thông báo khi vuốt Đa nhiệm", tier: "lsp", sr: false,
+              short: "Không xóa thông báo chưa đọc lúc vuốt đóng app",
+              desc: "Giữ lại thông báo chưa đọc của app chat trong danh sách FCM khi vuốt bỏ thẻ khỏi màn hình Đa nhiệm.",
+              loc: "Thanh thông báo (NotificationManagerService · reasons 5/10020/10021)",
+              prop: "NotificationManagerService#cancelAllNotificationsInt" },
+            { key: "fcm_low_battery_standby", name: "Tiết kiệm pin sau khi nhận push (20s)", tier: "lsp", sr: false,
+              short: "Tự dọn nền sau 20s nếu bạn không mở app",
+              desc: "20 giây sau khi nhận push FCM, nếu bạn không mở app hoặc không có cuộc gọi, tự đưa app về STANDBY_BUCKET_RARE & dọn tiến trình nền nhưng vẫn nhận push tiếp theo.",
+              loc: "Hệ thống quản lý pin nền (System Framework)",
+              prop: "UsageStatsManager#setAppStandbyBucket(RARE) + killBackgroundProcesses" }
+          ]
+        },
+        {
+          title: "Nhịp tim kết nối & GMS (Tùy chọn nâng cao)",
+          items: [
+            { key: "fcm_gms_heartbeat", name: "Khóa nhịp tim <= 4.5 phút (Sạch 3 xanh)", tier: "lsp", sr: false,
+              short: "Chặn ở system_server, không đụng GMS (hơi tốn pin chờ hơn)",
+              desc: "Rút ngắn báo thức GCM_HB_ALARM / GCM_CONN_ALARM từ 16 phút xuống 4.5 phút ngay trong AlarmManagerService của hệ thống. Không tiêm vào GMS nên giữ nguyên 3 xanh.",
+              loc: "Hệ thống báo thức System Framework (không cần tích GMS trong LSPosed)",
+              prop: "AlarmManagerService#setImpl (clamp <= 270s · zero GMS hook)" },
+            { key: "fcm_gms_direct_hook", name: "Hook trực tiếp GMS Heartbeat", tier: "lsp", sr: true,
+              short: "Chỉ dùng nếu Cách 1 chưa giữ được kết nối",
+              warn: "Cảnh báo mất 3 xanh: phải tự tích thêm com.google.android.gms trong LSPosed, có thể ảnh hưởng Play Integrity. Không bật chung với Cách 1.",
+              desc: "Hook trực tiếp AlarmManager bên trong tiến trình GMS (không tự tích trong phạm vi đề xuất LSPosed để tránh mất 3 xanh ngoài ý muốn).",
+              loc: "Dịch vụ Google Play (phải tự tích com.google.android.gms trong LSPosed)",
+              prop: "AlarmManager#set*AllowWhileIdle (com.google.android.gms)" },
+            { key: "unlock_cn_gms", name: "Gỡ giới hạn GMS nội địa (cn.google.services)", tier: "lsp", sr: true,
+              short: "Mở khóa tính năng GMS Quốc tế trong SystemConfig",
+              warn: "Lưu ý: chỉ bật nếu bạn cần Google Timeline / Nearby Share / GMS Quốc tế. Thay đổi cờ feature trong system_server (không tiêm vào GMS).",
+              desc: "Loại bỏ cờ cn.google.services và services_updater ngay khi SystemConfig khởi tạo.",
+              loc: "SystemConfig (cần Soft Reboot sau khi bật/tắt)",
+              prop: "SystemConfig#addFeature / getAvailableFeatures" }
+          ]
+        },
+        {
+          title: "Hiển thị thông báo & Giữ nền",
+          items: [
+            { key: "recents_stealth", name: "Giữ nền tàng hình khi vuốt Đa nhiệm", tier: "lsp", sr: false,
+              short: "Chỉ giữ sống các app bạn chọn khi vuốt/dọn RAM",
+              listKey: "recents_stealth_pkgs", listHint: "Chỉ các app được tích bên dưới mới được giữ chạy ngầm khi vuốt Đa nhiệm hoặc bấm nút chổi dọn RAM.",
+              desc: "Vuốt bỏ thẻ khỏi Đa nhiệm hoặc bấm chổi dọn RAM nhưng app đã chọn vẫn chạy ngầm, không gây tốn RAM toàn máy như AppRetention.",
+              loc: "Đa nhiệm (Recents) & nút chổi dọn RAM (System + UpSlide)",
+              prop: "AMS#removeTaskIfKillNeeded + KillBgAppsService#triggerSpeedUp" },
+            { key: "universal_badge", name: "Huy hiệu thông báo (Badge) mọi app", tier: "lsp", sr: false,
+              short: "Bật chấm đỏ / số thông báo trên icon cho ứng dụng quốc tế",
+              desc: "Gỡ giới hạn danh sách trắng huy hiệu thông báo của Vivo trên màn hình chính.",
+              loc: "Cài đặt › Thông báo › Huy hiệu biểu tượng ứng dụng",
+              prop: "PreferencesHelper#canShowBadge + NotificationOpsManagerPlugin" },
+            { key: "sys_notif_unlock", name: "Mở khóa tắt thông báo app hệ thống", tier: "lsp", sr: false,
+              short: "Bỏ khóa xám nút bật/tắt thông báo của các app hệ thống Vivo",
+              desc: "Cho phép tắt hoặc tùy chỉnh các kênh thông báo hệ thống bị Vivo khóa mờ trong Cài đặt.",
+              loc: "Cài đặt › Ứng dụng › Thông báo (cả ứng dụng hệ thống)",
+              prop: "PreferencesHelper#isImportanceLocked/getNotificationChannel + isUnBlockable" },
+            { key: "fix_chat_bubbles", name: "Sửa lỗi Bong bóng chat ẩn Heads-Up", tier: "lsp", sr: false,
+              short: "Ngăn FLAG_BUBBLE ẩn làm mất thông báo thả xuống & icon thanh trạng thái",
+              desc: "Gỡ cờ FLAG_BUBBLE bị ẩn trên OriginOS CN khiến ứng dụng nhắn tin bị mất banner Heads-Up và mất biểu tượng trên thanh trạng thái.",
+              loc: "Hệ thống xử lý thông báo (System Framework)",
+              prop: "BubbleExtractor#process" },
+            { key: "headsup_block", name: "Chặn thông báo thả xuống theo app", tier: "lsp", sr: false,
+              short: "Tắt banner Heads-Up cho các app đã chọn",
+              listKey: "headsup_block_pkgs", listHint: "Chọn app muốn ẩn biểu ngữ thả xuống che màn hình (thông báo vẫn nằm gọn trong khay thông báo).",
+              desc: "Chặn banner thông báo thả xuống che màn hình cho từng ứng dụng đã chọn mà không tắt hẳn thông báo.",
+              loc: "Thanh thông báo SystemUI",
+              prop: "VisualInterruptionDecisionProviderImpl#make*HeadsUpDecision" },
+            { key: "disable_bg_net_restrict", name: "Gỡ giới hạn mạng nền & ẩn cảnh báo", tier: "lsp", sr: false,
+              short: "Tắt thông báo hạn chế dữ liệu nền & cho app nhận mạng ổn định",
+              desc: "Ẩn thông báo hạn chế dữ liệu nền phiền phức và nới lỏng giới hạn mặc định với app không thuộc danh sách hệ thống.",
+              loc: "Quản lý mạng nền (VivoNetworkPolicyManagerServiceImpl)",
+              prop: "VivoNetworkPolicyManagerServiceImpl#showOrCancelNotify" }
+          ]
+        }
       ]
     },
     {
-      title: "Màn hình, 144Hz & AOD",
-      items: [
-        { key: "fps_144", name: "Mở trần 144Hz & Gỡ giới hạn FPS game", sr: true,
-          desc: "Nâng trần phần cứng từ 120Hz lên 144Hz thật và gỡ giới hạn mặc định 60FPS game trên Android 15.",
-          loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới màn hình (áp dụng toàn hệ thống & game)",
-          prop: "persist.vivo.phone.fps_max=144, ro.surface_flinger.game_default_frame_rate_override=144" },
-        { key: "per_app_hz", name: "Tùy chỉnh tần số quét (Hz) từng app", sr: true,
-          desc: "Mở danh sách cho phép chọn tốc độ làm mới riêng biệt cho từng ứng dụng.",
-          loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới màn hình › Tùy chỉnh từng ứng dụng",
-          prop: "ro.vivo.user_refresh_rate_mode=true" },
-        { key: "full_aod", name: "Full / Integration AOD (AOD toàn cảnh)", sr: true,
-          desc: "Mở chế độ AOD toàn màn hình liên kết mượt với hình nền màn hình khóa.",
-          loc: "Cài đặt › Màn hình khóa & Hình nền › Màn hình luôn bật (AOD)",
-          prop: "ro.vivo.keyguard_full_aod.enable=1, persist.vivo.phone.smart_aod=1" },
-        { key: "aod_music", name: "Điều khiển nhạc trên AOD", sr: false,
-          desc: "Hiện trình phát nhạc và nút chuyển bài trực tiếp trên màn hình luôn bật.",
-          loc: "Cài đặt › Màn hình khóa & Hình nền › Màn hình luôn bật (AOD) › Trình phát nhạc",
-          prop: "settings secure aod_show_music_switch=1" },
-        { key: "dc_dimming", name: "Full DC Dimming (Giảm nhấp nháy)", sr: false,
-          desc: "Bật chế độ làm mờ DC chống nhấp nháy PWM cho màn hình AMOLED ở độ sáng thấp.",
-          loc: "Cài đặt › Màn hình & Độ sáng › Bảo vệ mắt / Giảm nhấp nháy độ sáng thấp (hoặc Tùy chọn nhà phát triển)",
-          prop: "persist.sys.dcdiming.en.vivo=1" },
-        { key: "five_level_zoom", name: "5 mức Thu phóng màn hình", sr: false,
-          desc: "Mở 5 nấc kích thước hiển thị (thay vì chỉ 3 nấc mặc định).",
-          loc: "Cài đặt › Màn hình & Độ sáng › Phông chữ & Kích thước hiển thị › Kích thước hiển thị",
-          prop: "persist.vivo.support.five_level_screen_zoom=true" }
+      id: "ui",
+      icon: "layers",
+      title: "Đảo Origin & Giao diện",
+      brief: "Đảo mọi app, Đảo Nhạc, đa cửa sổ nổi, chia đôi, Clipboard",
+      sections: [
+        {
+          title: "Đảo Origin (Origin Island)",
+          items: [
+            { key: "island_all_apps", name: "Đảo Origin cho mọi ứng dụng", tier: "lsp", sr: false,
+              short: "Gỡ danh sách trắng SuperX để mọi ứng dụng hiển thị trên Đảo",
+              listKey: "island_allow_pkgs", listHint: "Để trống = cho phép TẤT CẢ ứng dụng lên Đảo Origin. Hoặc chọn riêng các app muốn hiện.",
+              desc: "Gỡ giới hạn danh sách trắng SuperX/Đảo Origin của Vivo để thông báo ứng dụng quốc tế hiện trên Đảo.",
+              loc: "Thanh trạng thái / Đảo Origin (System + SystemUIPlugin)",
+              prop: "VivoSuperXNotificationManager#enforceHasIslandPermission" },
+            { key: "island_music", name: "Đảo Nhạc Origin Player", tier: "lsp", sr: false,
+              short: "Hỗ trợ YouTube, YT Music, Spotify, Zing MP3, NCT, ReVanced...",
+              listKey: "music_island_pkgs", listHint: "Các ứng dụng phát nhạc/video được mở khóa lên Đảo Nhạc & Origin Player.",
+              desc: "Mở khóa thanh điều khiển phát nhạc trên Đảo Origin và widget Origin Player cho các ứng dụng nhạc/video quốc tế.",
+              loc: "Đảo Origin & Widget Trình phát Origin",
+              prop: "com.vivo.musicwidgetmix.utils.d#P/Q + t3.v" },
+            { key: "island_spring_os7", name: "Hiệu ứng lò xo Đảo phong cách OS7", tier: "lsp", sr: true,
+              short: "Tinh chỉnh độ đàn hồi & độ nảy khi thu phóng Đảo Origin",
+              desc: "Tăng độ nảy và độ mượt của hoạt ảnh lò xo trên Đảo Origin theo thông số OS7.",
+              loc: "Hoạt ảnh Đảo Origin (SystemUIPlugin)",
+              prop: "IslandAnimConfigsCommon#updateMainCapsuleSpring" }
+          ]
+        },
+        {
+          title: "Đa nhiệm & Tiện ích giao diện",
+          items: [
+            { key: "multi_freeform", name: "Mở giới hạn cửa sổ nổi (>2 cửa sổ)", tier: "lsp", sr: false,
+              short: "Mở tối đa 12 cửa sổ nhỏ cùng lúc thay vì bị khóa ở 2",
+              desc: "Nâng giới hạn tối đa từ 2 cửa sổ nổi lên 12 cửa sổ nổi mở đồng thời.",
+              loc: "Đa nhiệm hoặc Thanh bên thông minh › Cửa sổ nhỏ",
+              prop: "VivoFreeformWindowManager#getMaxVivoFreeformNum=12" },
+            { key: "multiwindow_force", name: "Ép chia đôi mọi app & giữ khi xoay", tier: "ksu", sr: true,
+              short: "Chia đôi cả app bị chặn mặc định, không thoát khi xoay ngang",
+              desc: "Ép hỗ trợ chia đôi màn hình cho mọi ứng dụng và giữ nguyên trạng thái chia đôi khi xoay ngang.",
+              loc: "Cài đặt › Lối tắt & Trợ năng › Chia đôi màn hình thông minh",
+              prop: "persist.vivo.multiwindow_force=true, multiwindow_rotatevalid=true" },
+            { key: "multiwindow_anim", name: "Hiệu ứng chuyển cảnh chia đôi", tier: "ksu", sr: true,
+              short: "Bật hoạt ảnh mượt khi đổi vị trí 2 app hoặc kéo toàn màn hình",
+              desc: "Kích hoạt hiệu ứng chuyển cảnh mượt khi hoán đổi cửa sổ chia đôi hoặc kéo sang toàn màn hình.",
+              loc: "Tự động áp dụng khi dùng chế độ chia đôi màn hình",
+              prop: "persist.vivo.multiwindow_split_switch_anim=1, splittofull_anim=1" },
+            { key: "clipboard_overlay", name: "Khung xem trước Clipboard Android 15", tier: "lsp", sr: true,
+              short: "Hiện thẻ nhỏ góc dưới trái để xem & sửa nhanh văn bản vừa copy",
+              desc: "Bật lại khung xem trước Clipboard gốc của Android 15 thay vì chỉ hiện chữ thông báo nhỏ.",
+              loc: "Góc dưới bên trái màn hình mỗi khi nhấn Sao chép",
+              prop: "ClipboardListener#shouldSuppressOverlay=false" },
+            { key: "wifi_flow_info", name: "Hiện lưu lượng mạng khi dùng Wi-Fi", tier: "lsp", sr: true,
+              short: "Giữ hiển thị lưu lượng/tốc độ mạng cả khi bật Wi-Fi",
+              desc: "Duy trì hiển thị thông tin lưu lượng và tốc độ mạng trên thanh trạng thái khi kết nối Wi-Fi.",
+              loc: "Thanh trạng thái & Trung tâm thông báo (SystemUI)",
+              prop: "NetworkFlowController#setWifiIndicators" },
+            { key: "hide_dev_mode", name: "Ẩn thanh đỏ Chế độ nhà phát triển", tier: "lsp", sr: false,
+              short: "Xóa dải cảnh báo màu đỏ trên đỉnh khi bật Gỡ lỗi USB",
+              desc: "Ẩn hoàn toàn thanh cảnh báo đỏ 'Đang ở chế độ nhà phát triển' ở thanh trạng thái.",
+              loc: "Thanh trạng thái đỉnh màn hình (SystemUI)",
+              prop: "DevelopModeHoodData#isSupport=false" }
+          ]
+        }
       ]
     },
     {
-      title: "Game Space, Camera & Âm thanh",
-      items: [
-        { key: "game_touch_pro", name: "Cảm ứng Game chuyên sâu", sr: true, gcManaged: true,
-          desc: "Mở thanh trượt chỉnh độ nhạy vuốt, độ bám tay và độ chính xác chạm (node /sys/touchscreen/game_para_adjust). Lưu ý: phải thêm ID game vào danh sách hỗ trợ (game_dimen) thì mới hiện trong thanh bên / Cài đặt điều khiển.",
-          loc: "Cài đặt › Chế độ siêu trò chơi › Cài đặt điều khiển (tab Điều chỉnh điều khiển cảm ứng)",
-          prop: "ro.vivo.touch.game_para_adjust=1" },
-        { key: "game_pic_stability", name: "Ổn định khung hình / ảnh khi chơi game", sr: false, gcManaged: true,
-          desc: "Mặc định TẮT: mở công tắc tắt bộ lọc đồ họa VSR/VAA/MEMC chống lỗi hình trong game. Lưu ý: phải thêm ID game vào danh sách hỗ trợ (picture_stability_opt_whitelist_apps) thì mới hiện trong thanh bên / trang *#*#669#*#*.",
-          loc: "Mở ứng dụng Điện thoại bấm *#*#669#*#* (Tắt các tính năng hiển thị trong trò chơi)",
-          prop: "persist.vivo.support.picture_stability_opt=true" },
-        { key: "camera_tws_mic", name: "Thu âm mic Bluetooth TWS trong Camera", sr: false,
-          desc: "Dùng micro của tai nghe Bluetooth TWS làm nguồn thu âm khi quay video.",
-          loc: "Ứng dụng Camera gốc › Video › Cài đặt (bánh răng) › Ghi âm qua tai nghe Bluetooth",
-          prop: "persist.vivo.Lea.tws_recording.enable=true" },
-        { key: "camera_p3", name: "Chụp ảnh dải màu rộng Display P3", sr: false,
-          desc: "Lưu ảnh với không gian màu rộng Display P3 thay vì sRGB tiêu chuẩn.",
-          loc: "Ứng dụng Camera gốc › Cài đặt (bánh răng) › Lưu ảnh dải màu rộng P3",
-          prop: "persist.vivo.camerap3.support=1" },
-        { key: "low_latency_audio", name: "Âm thanh độ trễ thấp", sr: false,
-          desc: "Kích hoạt đường dẫn xử lý âm thanh độ trễ thấp của hệ thống cho game và tai nghe.",
-          loc: "Tự động áp dụng ở lớp hệ thống (Game / Tai nghe có dây & Bluetooth)",
-          prop: "persist.vivo.audio.feature.uselowlatency.enable=true" },
-        { key: "airpods_support", name: "Hỗ trợ AirPods trong cài đặt Bluetooth", sr: true,
-          desc: "Mở giao diện hỗ trợ kết nối và hiển thị trạng thái AirPods gốc trên OriginOS.",
-          loc: "Cài đặt › Bluetooth & Thiết bị › chạm biểu tượng cài đặt cạnh AirPods khi kết nối",
-          prop: "ro.vivo.support.airpods=true" }
+      id: "display_bat",
+      icon: "sun",
+      title: "Màn hình & Pin sạc",
+      brief: "144Hz, Hz từng app, Full AOD, DC Dimming, giới hạn & sạc nhánh",
+      sections: [
+        {
+          title: "Màn hình, 144Hz & AOD",
+          items: [
+            { key: "fps_144", name: "Mở trần 144Hz & Gỡ khóa 60FPS game", tier: "ksu", sr: true,
+              short: "Nâng trần phần cứng lên 144Hz và bỏ giới hạn mặc định 60FPS",
+              desc: "Nâng trần phần cứng từ 120Hz lên 144Hz và gỡ giới hạn khung hình mặc định 60FPS của Android 15.",
+              loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới màn hình",
+              prop: "persist.vivo.phone.fps_max=144, game_default_frame_rate_override=144" },
+            { key: "per_app_hz", name: "Tùy chỉnh Hz riêng từng ứng dụng", tier: "ksu", sr: true,
+              short: "Chọn tần số quét độc lập cho từng app trong Cài đặt màn hình",
+              desc: "Mở danh sách tùy chỉnh tốc độ làm mới riêng biệt cho từng ứng dụng.",
+              loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới › Tùy chỉnh từng ứng dụng",
+              prop: "ro.vivo.user_refresh_rate_mode=true" },
+            { key: "full_aod", name: "AOD toàn cảnh (Full / Integration AOD)", tier: "ksu", sr: true,
+              short: "Mở màn hình luôn bật toàn cảnh liền mạch với hình nền khóa",
+              desc: "Kích hoạt chế độ AOD toàn màn hình liên kết mượt với màn hình khóa.",
+              loc: "Cài đặt › Màn hình khóa & Hình nền › Màn hình luôn bật (AOD)",
+              prop: "ro.vivo.keyguard_full_aod.enable=1, persist.vivo.phone.smart_aod=1" },
+            { key: "aod_music", name: "Điều khiển nhạc trên AOD", tier: "ksu", sr: false,
+              short: "Hiện nút chuyển bài và trình phát nhạc ngay trên màn hình luôn bật",
+              desc: "Bật trình điều khiển phát nhạc trực tiếp trên màn hình AOD.",
+              loc: "Cài đặt › Màn hình khóa & Hình nền › Màn hình luôn bật › Trình phát nhạc",
+              prop: "settings secure aod_show_music_switch=1" },
+            { key: "dc_dimming", name: "Full DC Dimming (Chống nhấp nháy)", tier: "ksu", sr: false,
+              short: "Mở làm mờ DC giảm nhấp nháy PWM cho màn AMOLED ở độ sáng thấp",
+              desc: "Kích hoạt công tắc DC Dimming chống mỏi mắt ở độ sáng thấp.",
+              loc: "Cài đặt › Màn hình & Độ sáng › Bảo vệ mắt / Giảm nhấp nháy độ sáng thấp",
+              prop: "persist.sys.dcdiming.en.vivo=1" },
+            { key: "five_level_zoom", name: "5 mức thu phóng kích thước hiển thị", tier: "ksu", sr: false,
+              short: "Mở rộng từ 3 nấc lên 5 nấc cỡ hiển thị màn hình",
+              desc: "Cho phép chọn 5 mức kích thước hiển thị thay vì chỉ 3 mức mặc định.",
+              loc: "Cài đặt › Màn hình & Độ sáng › Phông chữ & Kích thước hiển thị",
+              prop: "persist.vivo.support.five_level_screen_zoom=true" }
+          ]
+        },
+        {
+          title: "Pin & Sạc thông minh",
+          items: [
+            { key: "charge_limit", name: "Giới hạn mức sạc pin (80–100%)", tier: "ksu", sr: false,
+              short: "Mở thanh chọn mức dừng sạc 80 / 85 / 90 / 95 / 100%",
+              desc: "Mở tùy chọn giới hạn phần trăm sạc tối đa để bảo vệ tuổi thọ pin.",
+              loc: "Cài đặt › Pin › Tình trạng pin & Sạc › Giới hạn sạc pin",
+              prop: "persist.vivo.charge_capacity_up_limit_support=1" },
+            { key: "bypass_charge", name: "Sạc nhánh toàn cục (Bypass Charge)", tier: "ksu", sr: false,
+              short: "Cấp nguồn trực tiếp cho máy không qua pin khi cắm sạc dùng nặng",
+              desc: "Kích hoạt tính năng sạc nhánh trực tiếp giúp giảm nhiệt độ pin khi chơi game hoặc dùng nặng.",
+              loc: "Thanh bên Game › Sạc nhánh · Cài đặt › Pin › Tình trạng pin & Sạc",
+              prop: "persist.vivo.all_bypass_charge_support=1" },
+            { key: "disable_charge", name: "Ngắt sạc thủ công (Disable Charge)", tier: "ksu", sr: false,
+              short: "Tạm ngắt dòng điện vào pin dù vẫn cắm cáp",
+              desc: "Mở tùy chọn tạm dừng nạp pin trong mục bảo vệ sạc.",
+              loc: "Cài đặt › Pin › Tình trạng pin & Sạc",
+              prop: "persist.vivo.disable_charge_support=1" }
+          ]
+        }
       ]
     },
     {
-      title: "Đa nhiệm & Hiệu năng hệ thống",
-      items: [
-        { key: "multiwindow_force", name: "Ép chia đôi mọi app & Giữ khi xoay ngang", sr: true,
-          desc: "Ép hỗ trợ chia đôi cho cả app bị chặn mặc định và không bị thoát chia đôi khi xoay ngang.",
-          loc: "Cài đặt › Lối tắt & Trợ năng › Chia đôi màn hình thông minh (và khi chọn Chia đôi từ Đa nhiệm)",
-          prop: "persist.vivo.multiwindow_force=true, multiwindow_rotatevalid=true" },
-        { key: "multiwindow_anim", name: "Hiệu ứng chuyển cảnh chia đôi", sr: true,
-          desc: "Bật hiệu ứng chuyển mượt khi hoán đổi 2 app chia đôi hoặc kéo sang toàn màn hình.",
-          loc: "Tự động áp dụng khi hoán đổi cửa sổ hoặc kéo chia đôi sang toàn màn hình",
-          prop: "persist.vivo.multiwindow_split_switch_anim=1, splittofull_anim=1" },
-        { key: "app_share", name: "Chia sẻ riêng 1 ứng dụng (App Share)", sr: false,
-          desc: "Cho phép chiếu/ghi riêng cửa sổ 1 app duy nhất và tự ẩn thông báo riêng tư.",
-          loc: "Trung tâm điều khiển › Chiếu màn hình / Ghi màn hình · Cài đặt › Kết nối khác › Phản chiếu thông minh",
-          prop: "persist.vivo.support.appshare=1" },
-        { key: "extreme_perf", name: "Chế độ Extreme Performance Mode", sr: false,
-          desc: "Mở công tắc nới lỏng giới hạn FPS game của GameWatch (power_save_type_performance=1).",
-          loc: "Cài đặt › Quản lý hệ thống › Tùy chọn nhà phát triển › Chế độ hiệu năng cực đại",
-          prop: "persist.vivo.feature.super_performance_support=1" }
+      id: "media_game",
+      icon: "camera",
+      title: "Camera, Game & Âm thanh",
+      brief: "Camera ZEISS, Pro RAW, Game Space, Extreme Perf, AirPods",
+      sections: [
+        {
+          title: "Camera gốc Vivo",
+          items: [
+            { key: "camera_zeiss", name: "Mở khóa Camera ZEISS", tier: "lsp", sr: false,
+              short: "Mở màu Tự nhiên ZEISS, watermark ZEISS & viền ảnh",
+              desc: "Bật cấu hình ZEISS (bộ lọc màu ZEISS, hình mờ và viền ảnh ZEISS) ngay trên Camera gốc.",
+              loc: "Ứng dụng Camera gốc › Cài đặt › Hình mờ & Màu ZEISS",
+              prop: "FeatureConfig_*#isCameraSignedByZeiss + isSupportZeissColor + WatermarkZEISS" },
+            { key: "camera_pro_raw", name: "Mở khóa chụp ảnh RAW / Pro RAW", tier: "lsp", sr: false,
+              short: "Hiện nút lưu ảnh DNG trong chế độ Chuyên nghiệp",
+              desc: "Mở công tắc chụp ảnh RAW / Pro RAW trong chế độ Pro của Camera gốc.",
+              loc: "Ứng dụng Camera gốc › Chuyên nghiệp (Pro) › thanh trên cùng (RAW)",
+              prop: "FeatureConfig_*#isSupportRawPhoto + isSupportProRawPhoto" },
+            { key: "camera_tws_mic", name: "Thu âm micro tai nghe Bluetooth TWS", tier: "ksu", sr: false,
+              short: "Dùng micro tai nghe không dây làm nguồn thu khi quay video",
+              desc: "Cho phép thu âm bằng micro tai nghe Bluetooth TWS trong Camera gốc.",
+              loc: "Ứng dụng Camera gốc › Video › Cài đặt › Ghi âm qua tai nghe Bluetooth",
+              prop: "persist.vivo.Lea.tws_recording.enable=true" },
+            { key: "camera_p3", name: "Chụp ảnh dải màu rộng Display P3", tier: "ksu", sr: false,
+              short: "Lưu ảnh với không gian màu rộng P3 thay vì sRGB",
+              desc: "Bật tùy chọn chụp và lưu ảnh dải màu rộng Display P3 trong Camera gốc.",
+              loc: "Ứng dụng Camera gốc › Cài đặt › Lưu ảnh dải màu rộng P3",
+              prop: "persist.vivo.camerap3.support=1" }
+          ]
+        },
+        {
+          title: "Game Space & Hiệu năng",
+          items: [
+            { key: "game_touch_pro", name: "Cảm ứng Game chuyên sâu", tier: "ksu", sr: true, gcManaged: true,
+              short: "Thanh chỉnh độ nhạy vuốt, độ bám tay & độ chính xác chạm",
+              desc: "Mở thanh trượt tinh chỉnh cảm ứng chuyên sâu trong Game Space (tự đồng bộ khi cài gamecube_z9).",
+              loc: "Cài đặt › Chế độ siêu trò chơi › Cài đặt điều khiển",
+              prop: "ro.vivo.touch.game_para_adjust=1" },
+            { key: "game_pic_stability", name: "Ổn định hình ảnh game (*#*#669#*#*)", tier: "ksu", sr: false, gcManaged: true,
+              short: "Mở trang tắt bộ lọc VSR/VAA/MEMC chống lỗi hình",
+              desc: "Mở công tắc tắt bộ lọc hình ảnh trong game (tự đồng bộ khi cài gamecube_z9).",
+              loc: "Ứng dụng Điện thoại bấm *#*#669#*#*",
+              prop: "persist.vivo.support.picture_stability_opt=true" },
+            { key: "extreme_perf", name: "Chế độ Hiệu năng cực đại (Extreme Perf)", tier: "ksu", sr: false,
+              short: "Nới lỏng giới hạn FPS game của GameWatch",
+              desc: "Mở công tắc Extreme Performance Mode trong Tùy chọn nhà phát triển.",
+              loc: "Cài đặt › Quản lý hệ thống › Tùy chọn nhà phát triển › Chế độ hiệu năng cực đại",
+              prop: "persist.vivo.feature.super_performance_support=1" }
+          ]
+        },
+        {
+          title: "Âm thanh & Tai nghe",
+          items: [
+            { key: "low_latency_audio", name: "Âm thanh độ trễ thấp", tier: "ksu", sr: false,
+              short: "Kích hoạt đường dẫn xử lý âm thanh độ trễ thấp cho game & tai nghe",
+              desc: "Giảm độ trễ âm thanh hệ thống cho tai nghe dây, Bluetooth và trò chơi.",
+              loc: "Tự động áp dụng ở lớp âm thanh hệ thống",
+              prop: "persist.vivo.audio.feature.uselowlatency.enable=true" },
+            { key: "airpods_support", name: "Hỗ trợ AirPods gốc trong Bluetooth", tier: "ksu", sr: true,
+              short: "Mở giao diện trạng thái & thiết lập AirPods gốc OriginOS",
+              desc: "Bật hỗ trợ hiển thị và cài đặt tai nghe Apple AirPods trong menu Bluetooth.",
+              loc: "Cài đặt › Bluetooth & Thiết bị › biểu tượng bánh răng cạnh AirPods",
+              prop: "ro.vivo.support.airpods=true" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "system",
+      icon: "sliders",
+      title: "Hệ thống & Cài đặt app",
+      brief: "Chặn OTA, cài APK tức thì, bỏ xác nhận ADB, Circle to Search",
+      sections: [
+        {
+          title: "Cập nhật hệ thống (OTA)",
+          items: [
+            { key: "ota_block", name: "Chặn cập nhật OTA Vivo", tier: "both", sr: true,
+              short: "Giả phiên bản .999 & chặn tải ngầm gói cập nhật (thay block_vivo_ota)",
+              desc: "Đẩy số phiên bản incremental lên .999 và chặn AutoDownloadStrategy trong Updater.",
+              loc: "Cài đặt › Cập nhật hệ thống",
+              prop: "ro.vivo.product.version.incremental=*.999 + AutoDownloadStrategy" },
+            { key: "ota_block_notifs", name: "Chặn thông báo rác từ Updater", tier: "lsp", sr: false,
+              short: "Ẩn chấm đỏ, nhắc cập nhật, cảnh báo bộ nhớ & thiết bị bất thường",
+              desc: "Chặn toàn bộ hộp thoại và thông báo nhắc cập nhật, thiếu dung lượng hoặc cảnh báo máy root từ com.bbk.updater.",
+              loc: "Ứng dụng Cập nhật hệ thống (com.bbk.updater)",
+              prop: "UpdateTipsService + RedNoticeStrategy + NotificationManager#notify" },
+            { key: "block_silent_reboot", name: "Chặn tự khởi động lại ngầm ban đêm", tier: "lsp", sr: false,
+              short: "Chặn Silent/OTA Reboot (vẫn cho phép bạn tự bấm Reboot bình thường)",
+              desc: "Chặn các lệnh khởi động lại ngầm không có xác nhận người dùng từ tiến trình cập nhật.",
+              loc: "Dịch vụ nguồn hệ thống (ShutdownThread#reboot)",
+              prop: "ShutdownThread#reboot (filter silent/ota/update)" }
+          ]
+        },
+        {
+          title: "Trình cài đặt gói & Ứng dụng nội địa",
+          items: [
+            { key: "installer_skip_security", name: "Cài APK tức thì (Bỏ quét bảo mật)", tier: "lsp", sr: false,
+              short: "Bỏ qua quét đám mây, quét virus & chặn VPN/32-bit của Vivo",
+              desc: "Bỏ qua hoàn toàn bước chờ quét đám mây và quét virus khi bấm cài file APK thủ công.",
+              loc: "Trình cài đặt gói gốc (com.android.packageinstaller)",
+              prop: "N0.n + N0.y + L0.f + P0.f" },
+            { key: "installer_skip_local", name: "Bỏ kiểm tra tương thích & phiên bản", tier: "lsp", sr: false,
+              short: "Bỏ chặn tương thích dòng máy/Android và bỏ ép mở bản cũ",
+              desc: "Vô hiệu hóa kiểm tra metadata tương thích Vivo và kiểm tra ghi đè bản đã cài sẵn.",
+              loc: "Trình cài đặt gói gốc (com.android.packageinstaller)",
+              prop: "T0.e#e + T0.h1#b" },
+            { key: "domestic_block_prompts", name: "Chặn nhắc nội địa (ADB & AppStore)", tier: "lsp", sr: false,
+              short: "Bỏ đếm ngược 10s cài ADB · Ưu tiên Play Store cho link market://",
+              desc: "Tự động chấp thuận cài qua ADB không cần chờ đếm ngược; ngăn Vivo ép chuyển liên kết tải app sang Vivo AppStore.",
+              loc: "Hệ thống cài đặt & điều hướng liên kết (System Framework)",
+              prop: "VivoPmsImpl#isNeedVerifyAdbInstall + setDetailPackageForResolveIntent + AdbDialog" }
+          ]
+        },
+        {
+          title: "Tiện ích hệ thống",
+          items: [
+            { key: "app_share", name: "Chia sẻ riêng 1 ứng dụng (App Share)", tier: "ksu", sr: false,
+              short: "Chiếu/ghi riêng cửa sổ 1 app duy nhất, tự ẩn thông báo riêng tư",
+              desc: "Kích hoạt chế độ chỉ ghi hình hoặc phản chiếu duy nhất 1 ứng dụng đã chọn.",
+              loc: "Trung tâm điều khiển › Chiếu / Ghi màn hình · Cài đặt › Kết nối khác",
+              prop: "persist.vivo.support.appshare=1" },
+            { key: "circle_to_search", name: "Khoanh tròn để tìm kiếm (Circle to Search)", tier: "both", sr: true,
+              short: "Cử chỉ trợ lý gọi Google CTS (tự mở nền Google App)",
+              desc: "Kết nối ContextualSearch Android 15 và cử chỉ trợ lý UpSlide sang Google App (tự động gỡ hạn chế nền cho Google App khi bật).",
+              loc: "Cử chỉ góc dưới / thanh điều hướng (cần cài Google App)",
+              prop: "ContextualSearchManagerService + AssistantTouchConsumer + appops Google" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "security",
+      icon: "shield",
+      title: "Bảo mật & Riêng tư",
+      brief: "StrongAuth 30 ngày, FLAG_SECURE, chặn theo dõi Vivo, Launcher",
+      sections: [
+        {
+          title: "Bảo mật & Màn hình khóa",
+          items: [
+            { key: "strongauth_72h", name: "Kéo dài hạn nhập mật khẩu lên 30 ngày", tier: "lsp", sr: false,
+              short: "Không bị bắt nhập lại mã PIN/mật khẩu mỗi 24–72 giờ",
+              desc: "Gia hạn chu kỳ yêu cầu xác thực mật khẩu sinh trắc học từ 24–72 giờ lên 30 ngày.",
+              loc: "Màn hình khóa vân tay / khuôn mặt",
+              prop: "VivoLockSettingsStrongAuthImpl#getBBK*Timeout = 30d" },
+            { key: "disable_flag_secure", name: "Gỡ chặn chụp & quay màn hình", tier: "lsp", sr: false,
+              short: "Bỏ FLAG_SECURE & ẩn phát hiện quay màn hình Android 15",
+              desc: "Cho phép chụp/quay màn hình trong ứng dụng chặn và ngăn ứng dụng phát hiện trạng thái quay màn hình.",
+              loc: "Toàn hệ thống (WindowState + ScreenRecordingCallbackController)",
+              prop: "WindowState#isSecureLocked=false + ScreenRecordingCallbackController" }
+          ]
+        },
+        {
+          title: "Quyền riêng tư & Tùy biến sâu",
+          items: [
+            { key: "vivo_privacy_control", name: "Chặn dịch vụ theo dõi & rác Vivo", tier: "ksu", sr: false,
+              short: "Tắt an toàn LogSystem, DeviceReg, AntiPhoneFraud (có hoàn tác)",
+              desc: "Vô hiệu hóa các dịch vụ thu thập nhật ký và chống lừa đảo nội địa qua pm disable. Tắt công tắc này sẽ bật lại nguyên gốc.",
+              loc: "Chạy ngay ở lớp quản lý gói (0 MB RAM)",
+              prop: "logsystem, devicereg, safecenter/.antiphonefraud.AntiPhoneFraudService" },
+            { key: "unlock_third_launcher", name: "Mở khóa Launcher bên thứ 3", tier: "lsp", sr: false,
+              short: "Chặn Vivo tự ép quay về Launcher gốc",
+              desc: "Ngăn VivoPmsImpl tự đặt lại màn hình chính về com.bbk.launcher2 khi dùng Lawnchair / Nova.",
+              loc: "Cài đặt › Ứng dụng › Ứng dụng mặc định › Ứng dụng màn hình chính",
+              prop: "VivoPmsImpl#goBackBbkHome" }
+          ]
+        }
       ]
     }
   ];
 
+  // Flatten helper
+  const ALL_ITEMS = [];
+  CATEGORIES.forEach((cat) => {
+    cat.sections.forEach((sec) => {
+      sec.items.forEach((item) => {
+        item._cat = cat;
+        ALL_ITEMS.push(item);
+      });
+    });
+  });
+
   let cbSeq = 0;
   let busy = false;
   let gcPresent = false;
+  let compInstalled = false;
+  let compLspActive = false;
+  let liveInfo = { model: "", os: "", fps: "-", ota: "-" };
+  let activeCatId = null;
+  let searchQuery = "";
   const state = {};
+  const lists = {};
+  let cachedUserApps = null;
+  let pickerState = null;
 
   function showToast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    el._t = setTimeout(() => el.classList.remove("show"), 2400);
   }
 
   function execRoot(cmd) {
     return new Promise((resolve, reject) => {
       if (typeof window.ksu === "undefined" || typeof window.ksu.exec !== "function") {
-        reject(new Error("Chỉ chạy trong WebUI của KernelSU / SukiSU / APatch / MMRL"));
+        reject(new Error("Chỉ chạy trong WebUI của SukiSU / KernelSU / APatch / MMRL"));
         return;
       }
       const cbName = "__o5cb_" + (++cbSeq) + "_" + Date.now();
@@ -302,98 +1033,318 @@
     return !!(gcPresent && item.gcManaged);
   }
 
-  function renderUI() {
-    const container = document.getElementById("sections");
-    container.innerHTML = "";
-    GROUPS.forEach((g) => {
-      const h = document.createElement("div");
-      h.className = "section-title";
-      h.textContent = g.title;
-      container.appendChild(h);
-
-      const card = document.createElement("div");
-      card.className = "card";
-      g.items.forEach((item) => {
-        const locked = isLocked(item);
-        const row = document.createElement("div");
-        row.className = "row";
-
-        const info = document.createElement("div");
-        info.className = "row-info";
-        const title = document.createElement("div");
-        title.className = "row-title";
-        title.textContent = item.name;
-        if (locked) {
-          const ltag = document.createElement("span");
-          ltag.className = "tag-lock";
-          ltag.textContent = "Theo gamecube_z9(CN)";
-          title.appendChild(ltag);
-        } else if (item.sr) {
-          const tag = document.createElement("span");
-          tag.className = "tag-sr";
-          tag.textContent = "Soft Reboot";
-          title.appendChild(tag);
-        }
-        const desc = document.createElement("div");
-        desc.className = "row-desc";
-        desc.textContent = item.desc;
-        const loc = document.createElement("div");
-        loc.className = "row-loc";
-        loc.textContent = "Vị trí: " + item.loc;
-
-        info.appendChild(title);
-        info.appendChild(desc);
-        info.appendChild(loc);
-
-        if (locked) {
-          const lockMsg = document.createElement("div");
-          lockMsg.className = "row-lock";
-          lockMsg.textContent = "Khóa nút gạt do cài module gamecube_z9(CN) — tự động tuân theo cài đặt trong WebUI gamecube_z9(CN).";
-          info.appendChild(lockMsg);
-        }
-
-        const prop = document.createElement("div");
-        prop.className = "row-prop";
-        prop.textContent = item.prop;
-        info.appendChild(prop);
-
-        const sw = document.createElement("label");
-        sw.className = "switch";
-        const inp = document.createElement("input");
-        inp.type = "checkbox";
-        inp.id = "sw_" + item.key;
-        inp.dataset.locked = locked ? "1" : "0";
-        inp.checked = state[item.key] === "1";
-        inp.disabled = busy || locked;
-        inp.addEventListener("change", () => onToggle(item, inp));
-        const sl = document.createElement("span");
-        sl.className = "slider";
-        sw.appendChild(inp);
-        sw.appendChild(sl);
-
-        row.appendChild(info);
-        row.appendChild(sw);
-        card.appendChild(row);
-      });
-      container.appendChild(card);
-    });
-    updateCount();
+  function parseCsv(s) {
+    if (!s || s === "-") return [];
+    return s.split(",").map((x) => x.trim()).filter(Boolean);
   }
 
-  function updateCount() {
+  function countCat(cat) {
     let on = 0, total = 0;
-    GROUPS.forEach((g) => g.items.forEach((i) => {
+    cat.sections.forEach((s) => s.items.forEach((i) => {
       total++;
       if (state[i.key] === "1") on++;
     }));
-    document.getElementById("countBadge").textContent = on + "/" + total + " đang bật";
+    return { on, total };
+  }
+
+  function buildFeatureRow(item) {
+    const locked = isLocked(item);
+    const row = document.createElement("div");
+    row.className = "feat-row";
+
+    const info = document.createElement("div");
+    info.className = "feat-info";
+    info.addEventListener("click", () => openInfoSheet(item));
+
+    const title = document.createElement("div");
+    title.className = "feat-title";
+    title.textContent = item.name;
+    if (item.warn) {
+      const rp = document.createElement("span");
+      rp.className = "risk-pill";
+      rp.textContent = "Lưu ý";
+      title.appendChild(rp);
+    }
+
+    const sub = document.createElement("div");
+    sub.className = "feat-sub";
+    if (locked) {
+      sub.innerHTML = '<span class="lock-note">Khóa nút gạt do cài module gamecube_z9(CN)</span>';
+    } else {
+      sub.textContent = item.short;
+      if (item.sr) {
+        const sr = document.createElement("span");
+        sr.className = "sr-note";
+        sr.textContent = " · Soft Reboot";
+        sub.appendChild(sr);
+      }
+    }
+
+    info.appendChild(title);
+    info.appendChild(sub);
+
+    if (item.warn) {
+      const w = document.createElement("div");
+      w.className = "feat-warn";
+      w.textContent = item.warn;
+      info.appendChild(w);
+    }
+
+    if (item.listKey) {
+      const pkgs = parseCsv(lists[item.listKey]);
+      const lb = document.createElement("button");
+      lb.className = "list-link";
+      lb.textContent = pkgs.length > 0 ? ("Danh sách ứng dụng (" + pkgs.length + ") ›") : "Chọn ứng dụng (Mặc định) ›";
+      lb.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openPicker(item);
+      });
+      info.appendChild(lb);
+    }
+
+    const sw = document.createElement("label");
+    sw.className = "switch";
+    const inp = document.createElement("input");
+    inp.type = "checkbox";
+    inp.id = "sw_" + item.key;
+    inp.dataset.locked = locked ? "1" : "0";
+    inp.checked = state[item.key] === "1";
+    inp.disabled = busy || locked;
+    inp.addEventListener("change", () => onToggle(item, inp));
+    const sl = document.createElement("span");
+    sl.className = "slider";
+    sw.appendChild(inp);
+    sw.appendChild(sl);
+
+    row.appendChild(info);
+    row.appendChild(sw);
+    return row;
+  }
+
+  function renderHome() {
+    let totalOn = 0;
+    ALL_ITEMS.forEach((i) => { if (state[i.key] === "1") totalOn++; });
+    document.getElementById("countBadge").textContent = totalOn + "/" + ALL_ITEMS.length + " đang bật";
+    document.getElementById("subInfo").textContent =
+      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.0.0";
+
+    const dot = document.getElementById("statusDot");
+    const sTitle = document.getElementById("statusTitle");
+    const sMeta = document.getElementById("statusMeta");
+    const btnInst = document.getElementById("btnInstallComp");
+
+    if (!compInstalled) {
+      dot.className = "dot warn";
+      sTitle.textContent = "Chưa cài OriginOS 5 Companion";
+      sMeta.textContent = "Cần APK đi kèm để chạy các tính năng LSPosed";
+      btnInst.style.display = "inline-block";
+    } else if (!compLspActive) {
+      dot.className = "dot warn";
+      sTitle.textContent = "Chờ kích hoạt trong LSPosed";
+      sMeta.textContent = "Bật Companion (8 phạm vi đề xuất, không tích GMS) rồi Soft Reboot";
+      btnInst.style.display = "none";
+    } else {
+      dot.className = "dot";
+      sTitle.textContent = "Companion đang hoạt động";
+      sMeta.textContent = "Trần " + liveInfo.fps + " · OTA " + liveInfo.ota + (gcPresent ? " · Đồng bộ gamecube_z9" : "");
+      btnInst.style.display = "none";
+    }
+
+    const catWrap = document.getElementById("categoryList");
+    catWrap.innerHTML = "";
+    CATEGORIES.forEach((cat) => {
+      const c = countCat(cat);
+      const row = document.createElement("div");
+      row.className = "cat-row";
+      row.innerHTML =
+        '<div class="cat-icon">' + (ICONS[cat.icon] || "") + '</div>' +
+        '<div class="cat-body"><div class="cat-name"></div><div class="cat-brief"></div></div>' +
+        '<div class="cat-right"><span>' + c.on + '/' + c.total + '</span>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div>';
+      row.querySelector(".cat-name").textContent = cat.title;
+      row.querySelector(".cat-brief").textContent = cat.brief;
+      row.addEventListener("click", () => openCategory(cat.id));
+      catWrap.appendChild(row);
+    });
+  }
+
+  function renderDetail() {
+    const cat = CATEGORIES.find((c) => c.id === activeCatId);
+    if (!cat) return;
+    const c = countCat(cat);
+    document.getElementById("detailTitle").textContent = cat.title;
+    document.getElementById("detailStat").textContent = c.on + "/" + c.total;
+
+    const wrap = document.getElementById("detailContent");
+    wrap.innerHTML = "";
+    cat.sections.forEach((sec) => {
+      const hdr = document.createElement("div");
+      hdr.className = "sec-hdr";
+      hdr.textContent = sec.title;
+      wrap.appendChild(hdr);
+
+      const card = document.createElement("div");
+      card.className = "card";
+      sec.items.forEach((item) => card.appendChild(buildFeatureRow(item)));
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderSearch() {
+    const q = searchQuery.trim().toLowerCase();
+    const resEl = document.getElementById("searchResults");
+    const homeBody = document.getElementById("homeBody");
+    if (!q) {
+      resEl.style.display = "none";
+      homeBody.style.display = "block";
+      return;
+    }
+    homeBody.style.display = "none";
+    resEl.style.display = "block";
+    resEl.innerHTML = "";
+
+    const hits = ALL_ITEMS.filter((i) => {
+      const hay = (i.name + " " + i.short + " " + i.desc + " " + i.loc + " " + i.prop + " " + i.key).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    if (hits.length === 0) {
+      resEl.innerHTML = '<div class="empty">Không có tính năng nào khớp với "' + q.replace(/</g, "&lt;") + '"</div>';
+      return;
+    }
+    const hdr = document.createElement("div");
+    hdr.className = "sec-hdr";
+    hdr.textContent = "Kết quả (" + hits.length + ")";
+    resEl.appendChild(hdr);
+
+    const card = document.createElement("div");
+    card.className = "card";
+    hits.forEach((item) => card.appendChild(buildFeatureRow(item)));
+    resEl.appendChild(card);
+  }
+
+  function renderAll() {
+    renderHome();
+    if (activeCatId) renderDetail();
+    if (searchQuery.trim()) renderSearch();
+  }
+
+  function openCategory(id) {
+    activeCatId = id;
+    document.getElementById("homePage").classList.add("hidden");
+    document.getElementById("detailPage").classList.remove("hidden");
+    renderDetail();
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    activeCatId = null;
+    document.getElementById("detailPage").classList.add("hidden");
+    document.getElementById("homePage").classList.remove("hidden");
+    renderHome();
+    window.scrollTo(0, 0);
+  }
+
+  function openInfoSheet(item) {
+    document.getElementById("infoTitle").textContent = item.name;
+    const tierLabel = item.tier === "ksu" ? "KernelSU (Hệ thống · 0 MB RAM)"
+      : item.tier === "lsp" ? "LSPosed (OriginOS 5 Companion)"
+      : "Kết hợp KernelSU + Companion LSPosed";
+    const body = document.getElementById("infoBody");
+    body.innerHTML = "";
+    const addBlock = (lbl, val, isCode, isWarn) => {
+      const d = document.createElement("div");
+      d.className = "detail-block";
+      const l = document.createElement("div");
+      l.className = "detail-lbl";
+      l.textContent = lbl;
+      const v = document.createElement("div");
+      v.className = isCode ? "detail-code" : "detail-val";
+      if (isWarn) v.style.color = "var(--danger)";
+      v.textContent = val;
+      d.appendChild(l);
+      d.appendChild(v);
+      body.appendChild(d);
+    };
+    addBlock("Mô tả", item.desc, false, false);
+    addBlock("Vị trí trong máy", item.loc, false, false);
+    if (isLocked(item)) {
+      addBlock("Trạng thái đồng bộ", "Khóa nút gạt do cài module gamecube_z9(CN) — tự động tuân theo cài đặt trong WebUI gamecube_z9(CN).", false, false);
+    }
+    if (item.warn) addBlock("Cảnh báo", item.warn, false, true);
+    addBlock("Cơ chế chạy", tierLabel + (item.sr ? " · Cần Soft Reboot để ăn đủ" : " · Có hiệu lực ngay"), false, false);
+    addBlock("Thông số kỹ thuật", item.prop, true, false);
+    document.getElementById("infoSheet").classList.add("show");
+  }
+
+  function closeInfoSheet() {
+    document.getElementById("infoSheet").classList.remove("show");
+  }
+
+  async function openPicker(item) {
+    const selected = new Set(parseCsv(lists[item.listKey]));
+    pickerState = { item: item, selected: selected, filter: "" };
+    document.getElementById("pickerTitle").textContent = item.name;
+    document.getElementById("pickerHint").textContent = item.listHint || "";
+    document.getElementById("pickerSearch").value = "";
+    document.getElementById("pickerCustom").value = "";
+    document.getElementById("pickerSheet").classList.add("show");
+    document.getElementById("pickerList").innerHTML = '<div class="empty">Đang tải danh sách ứng dụng...</div>';
+
+    if (cachedUserApps === null) {
+      try {
+        const out = await execRoot("sh " + CTL + " list_user_apps");
+        cachedUserApps = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      } catch (e) {
+        cachedUserApps = [];
+      }
+    }
+    renderPickerList();
+  }
+
+  function renderPickerList() {
+    if (!pickerState) return;
+    const listEl = document.getElementById("pickerList");
+    listEl.innerHTML = "";
+    const all = new Set(cachedUserApps || []);
+    pickerState.selected.forEach((p) => all.add(p));
+    const q = pickerState.filter.trim().toLowerCase();
+    const sorted = Array.from(all).sort((a, b) => {
+      const as = pickerState.selected.has(a) ? 0 : 1;
+      const bs = pickerState.selected.has(b) ? 0 : 1;
+      return as !== bs ? as - bs : a.localeCompare(b);
+    }).filter((p) => !q || p.toLowerCase().indexOf(q) !== -1);
+
+    if (sorted.length === 0) {
+      listEl.innerHTML = '<div class="empty">Chưa có ứng dụng nào. Nhập package thủ công ở trên.</div>';
+      return;
+    }
+    sorted.forEach((pkg) => {
+      const row = document.createElement("div");
+      row.className = "app-row";
+      const lbl = document.createElement("label");
+      lbl.textContent = pkg;
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = pickerState.selected.has(pkg);
+      cb.addEventListener("change", () => {
+        if (cb.checked) pickerState.selected.add(pkg);
+        else pickerState.selected.delete(pkg);
+      });
+      lbl.addEventListener("click", () => { cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); });
+      row.appendChild(lbl);
+      row.appendChild(cb);
+      listEl.appendChild(row);
+    });
+  }
+
+  function closePicker() {
+    document.getElementById("pickerSheet").classList.remove("show");
+    pickerState = null;
   }
 
   function setBusy(v) {
     busy = v;
-    document.querySelectorAll(".btn").forEach((el) => {
-      el.disabled = v;
-    });
+    document.querySelectorAll(".act-row, .mini-btn, .btn-pill").forEach((el) => { el.disabled = v; });
     document.querySelectorAll("input[type=checkbox]").forEach((el) => {
       el.disabled = v || el.dataset.locked === "1";
     });
@@ -403,32 +1354,30 @@
     setBusy(true);
     try {
       const out = await execRoot("sh " + CTL + " status");
-      let model = "", os = "", fps = "-", chg = "-", dc = "-";
+      liveInfo = { model: "", os: "", fps: "-", ota: "-" };
       gcPresent = false;
+      compInstalled = false;
+      compLspActive = false;
       out.split(/\r?\n/).forEach((line) => {
         const idx = line.indexOf("=");
         if (idx <= 0) return;
         const k = line.slice(0, idx).trim();
         const v = line.slice(idx + 1).trim();
-        if (k === "DEVICE_MODEL") model = v;
-        else if (k === "OS_DISPLAY") os = v;
-        else if (k === "LIVE_FPS_MAX") fps = v ? (v + "Hz") : "-";
-        else if (k === "LIVE_CHARGE_LIMIT") chg = v === "1" ? "Bật" : "Tắt";
-        else if (k === "LIVE_DC_DIM") dc = v === "1" ? "Bật" : "Tắt";
+        if (k === "DEVICE_MODEL") liveInfo.model = v;
+        else if (k === "OS_DISPLAY") liveInfo.os = v;
+        else if (k === "LIVE_FPS_MAX") liveInfo.fps = v ? (v + "Hz") : "-";
+        else if (k === "LIVE_OTA_VER") liveInfo.ota = v.endsWith(".999") ? "đã chặn" : (v || "-");
         else if (k === "GC_MOD_PRESENT") gcPresent = (v === "1");
+        else if (k === "COMPANION_INSTALLED") compInstalled = (v === "1");
+        else if (k === "COMPANION_LSP_ACTIVE") compLspActive = (v === "1");
         else if (k.startsWith("FEAT_")) state[k.slice(5)] = v;
+        else if (k.startsWith("LIST_")) lists[k.slice(5)] = v;
       });
-      document.getElementById("subInfo").textContent =
-        (model || "vivo/iQOO") + " · " + (os || "OriginOS 5") + " · v2.2.0" +
-        (gcPresent ? " · Đồng bộ gamecube_z9(CN)" : "");
-      document.getElementById("pFps").textContent = fps;
-      document.getElementById("pChg").textContent = chg;
-      document.getElementById("pDc").textContent = dc;
-      renderUI();
-      if (!silent) showToast("Đã cập nhật trạng thái");
+      renderAll();
+      if (!silent) showToast("Đã làm mới trạng thái");
     } catch (e) {
       document.getElementById("subInfo").textContent = e.message;
-      renderUI();
+      renderAll();
       showToast(e.message);
     } finally {
       setBusy(false);
@@ -447,7 +1396,7 @@
       await execRoot("sh " + CTL + " set " + item.key + " " + val);
       state[item.key] = val;
       await refreshStatus(true);
-      showToast((val === "1" ? "Đã bật: " : "Đã tắt: ") + item.name + (item.sr ? " (Soft Reboot để ăn đủ)" : ""));
+      showToast((val === "1" ? "Đã bật: " : "Đã tắt: ") + item.name + (item.sr ? " (cần Soft Reboot)" : ""));
     } catch (e) {
       inp.checked = !inp.checked;
       showToast("Lỗi: " + e.message);
@@ -455,14 +1404,60 @@
     }
   }
 
-  document.getElementById("btnEnableAll").addEventListener("click", async () => {
+  // Event bindings
+  document.getElementById("btnBack").addEventListener("click", goHome);
+  document.getElementById("infoClose").addEventListener("click", closeInfoSheet);
+  document.getElementById("infoSheet").addEventListener("click", (e) => { if (e.target.id === "infoSheet") closeInfoSheet(); });
+  document.getElementById("pickerClose").addEventListener("click", closePicker);
+  document.getElementById("pickerSheet").addEventListener("click", (e) => { if (e.target.id === "pickerSheet") closePicker(); });
+
+  document.getElementById("pickerSearch").addEventListener("input", (e) => {
+    if (!pickerState) return;
+    pickerState.filter = e.target.value;
+    renderPickerList();
+  });
+  document.getElementById("pickerAddBtn").addEventListener("click", () => {
+    if (!pickerState) return;
+    const raw = document.getElementById("pickerCustom").value.trim().replace(/[^a-zA-Z0-9._-]/g, "");
+    if (!raw || raw.indexOf(".") === -1) {
+      showToast("Tên gói không hợp lệ (VD: com.zing.zalo)");
+      return;
+    }
+    pickerState.selected.add(raw);
+    document.getElementById("pickerCustom").value = "";
+    renderPickerList();
+  });
+  document.getElementById("pickerClear").addEventListener("click", () => {
+    if (!pickerState) return;
+    pickerState.selected.clear();
+    renderPickerList();
+  });
+  document.getElementById("pickerSave").addEventListener("click", async () => {
+    if (!pickerState) return;
+    const lk = pickerState.item.listKey;
+    const csv = Array.from(pickerState.selected).join(",");
     setBusy(true);
     try {
-      await execRoot("sh " + CTL + " enable_all");
-      await refreshStatus(true);
-      showToast(gcPresent ? "Đã bật các tính năng khả dụng (giữ nguyên mục theo gamecube_z9)" : "Đã bật toàn bộ 19 tính năng!");
+      await execRoot("sh " + CTL + " set_list " + lk + " '" + csv + "'");
+      lists[lk] = csv;
+      closePicker();
+      renderAll();
+      showToast("Đã lưu danh sách (" + pickerState.selected.size + " app)");
     } catch (e) {
-      showToast("Lỗi: " + e.message);
+      showToast("Lỗi lưu danh sách: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  document.getElementById("btnInstallComp").addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      await execRoot("sh " + CTL + " install_companion");
+      await refreshStatus(true);
+      showToast("Đã cài OriginOS 5 Companion");
+    } catch (e) {
+      showToast("Lỗi cài APK: " + e.message);
       setBusy(false);
     }
   });
@@ -472,7 +1467,7 @@
     try {
       await execRoot("sh " + CTL + " reset");
       await refreshStatus(true);
-      showToast("Đã tắt toàn bộ tính năng về mặc định gốc");
+      showToast("Đã tắt toàn bộ về mặc định gốc");
     } catch (e) {
       showToast("Lỗi: " + e.message);
       setBusy(false);
@@ -481,7 +1476,21 @@
 
   document.getElementById("btnRefresh").addEventListener("click", () => refreshStatus(false));
 
-  renderUI();
+  const sInp = document.getElementById("searchInput");
+  const sClr = document.getElementById("searchClear");
+  sInp.addEventListener("input", () => {
+    searchQuery = sInp.value;
+    sClr.classList.toggle("show", searchQuery.length > 0);
+    renderSearch();
+  });
+  sClr.addEventListener("click", () => {
+    searchQuery = "";
+    sInp.value = "";
+    sClr.classList.remove("show");
+    renderSearch();
+  });
+
+  renderAll();
   refreshStatus(true);
 })();
 </script>

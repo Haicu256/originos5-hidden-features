@@ -1,3 +1,5 @@
 dist/
 *.zip
+*.jks
+*.idsig
 .DS_Store
