@@ -3,6 +3,8 @@ package com.haicu256.originos5.companion;
 import com.haicu256.originos5.companion.hooks.CameraHooks;
 import com.haicu256.originos5.companion.hooks.CircleToSearchHooks;
 import com.haicu256.originos5.companion.hooks.FcmAndKeepAliveHooks;
+import com.haicu256.originos5.companion.hooks.FlashNotificationHooks;
+import com.haicu256.originos5.companion.hooks.MultiAudioHooks;
 import com.haicu256.originos5.companion.hooks.MusicIslandHooks;
 import com.haicu256.originos5.companion.hooks.PackageInstallerHooks;
 import com.haicu256.originos5.companion.hooks.SystemSecurityHooks;
@@ -26,6 +28,8 @@ public final class HookEntry implements IXposedHookLoadPackage {
             if ("android".equals(pkg)) {
                 hooked += SystemSecurityHooks.initSystem(lpparam.classLoader);
                 hooked += FcmAndKeepAliveHooks.initSystem(lpparam.classLoader);
+                hooked += MultiAudioHooks.init(lpparam.classLoader);
+                hooked += FlashNotificationHooks.init(lpparam.classLoader);
             } else if ("com.android.systemui".equals(pkg)) {
                 hooked += SystemUiHooks.initSystemUi(lpparam.classLoader);
             } else if ("com.vivo.systemuiplugin".equals(pkg)) {
@@ -41,8 +45,6 @@ public final class HookEntry implements IXposedHookLoadPackage {
                 hooked += CameraHooks.init(lpparam.classLoader);
             } else if ("com.bbk.updater".equals(pkg)) {
                 hooked += UpdaterHooks.init(lpparam.classLoader);
-            } else if ("com.google.android.gms".equals(pkg)) {
-                hooked += FcmAndKeepAliveHooks.initGmsDirect(lpparam.classLoader);
             }
             if (hooked > 0) {
                 XposedBridge.log(TAG + "Active in " + lpparam.processName + " (pkg=" + pkg + ", hooks=" + hooked + ")");

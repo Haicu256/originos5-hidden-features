@@ -7,20 +7,39 @@ import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * SystemUI & SystemUIPlugin hooks:
+ * SystemUI & SystemUIPlugin hooks (OriginOS 5):
  * - hide_dev_mode (hide OriginOS red Developer Mode hood banner)
  * - clipboard_overlay (restore native Android 15 floating clipboard preview chip)
  * - headsup_block (suppress heads-up banners for user-selected packages)
  * - wifi_flow_info (keep data/Wi-Fi flow display enabled in NetworkFlowController)
+ * - keep_lockscreen_notif (keep unread notifications on lockscreen after unlock)
  * - island_spring_os7 (OS7 bouncy spring physics for Origin Island capsules)
- * - island_all_apps (do not filter out allowed apps in VivoSuperXNotificationPolicy)
- * - universal_badge (force-open badge switch availability in NotificationOpsManagerPlugin)
+ * - island_all_apps (SuperX policy bypass + native Island capsule synthesis above YouTube/Music)
+ * - universal_badge & sys_notif_unlock (SystemUIPlugin side, hooked dynamically via ClassLoader bridge)
  */
 public final class SystemUiHooks {
+    private static final String CLS_ISLAND_SPRING = "com.vivo.island.animation.IslandAnimConfigsCommon";
+    private static final String CLS_SUPERX_POLICY = "com.vivo.systemuiplugin.notification.superx.policy.VivoSuperXNotificationPolicy";
+    private static final String CLS_SUPERX_SETTINGS = "com.vivo.systemuiplugin.superx.SuperXSettingsManager";
+    private static final String CLS_NOTIF_OPS_PLUGIN = "com.vivo.systemuiplugin.systemui.statusbar.notification.NotificationOpsManagerPlugin";
+    private static final String CLS_PLUGIN_LISTENER = "com.vivo.systemuiplugin.systemui.statusbar.notification.PluginNotificationListenerImpl";
+    private static final String CLS_SUPERX_CAPSULE = "com.vivo.systemuiplugin.superx.statusbar.SuperXCapsuleDataController";
+
     private static volatile Constructor<?> sDecisionImplCtor;
+    private static volatile Class<?> sNotifEntryCls;
+    private static volatile Field sBelongToKeyguardField;
+
+    private static final Set<Class<?>> sHookedPluginClasses =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<Class<?>, Boolean>()));
+    private static final AtomicInteger sPluginClassHits = new AtomicInteger(0);
 
     private SystemUiHooks() {}
 
@@ -59,27 +78,155 @@ public final class SystemUiHooks {
                 "com.vivo.systemui.statusbar.network.controller.NetworkFlowController",
                 "setWifiIndicators", new WifiFlowHook());
 
+        // 5. Keep Lockscreen Notifications (OriginOS 5)
+        try {
+            Class<?> entryCls = XposedHelpers.findClassIfExists(
+                    "com.android.systemui.statusbar.notification.collection.NotificationEntry", cl);
+            if (entryCls != null) {
+                sNotifEntryCls = entryCls;
+                sBelongToKeyguardField = MultiAudioHooks.findField(entryCls, "mBelongToKeyguard");
+            }
+        } catch (Throwable ignored) {}
+        count += SystemSecurityHooks.hookAll(cl,
+                "com.android.systemui.statusbar.notification.interruption.VivoKeyguardNotificationVisibilityProviderImpl",
+                "vivoKeyguardNotificationFilter", new KeepLockscreenFilterHook());
+        count += SystemSecurityHooks.hookAll(cl,
+                "com.android.systemui.statusbar.notification.collection.coordinator.KeyguardCoordinator$unseenNotifFilter$1",
+                "shouldFilterOut", new UnseenNotifFilterHook());
+
+        // 6. Dynamic ClassLoader bridge for SystemUIPlugin.apk loaded inside com.android.systemui
+        try {
+            Method loadClassM = ClassLoader.class.getDeclaredMethod("loadClass", String.class, boolean.class);
+            XposedBridge.hookMethod(loadClassM, new PluginClassLoaderBridgeHook());
+            count++;
+        } catch (Throwable t) {
+            XposedBridge.log(HookEntry.TAG + "SKIP PluginClassLoaderBridge: " + t);
+        }
+
         return count;
     }
 
     public static int initSystemUiPlugin(ClassLoader cl) {
         int count = 0;
-
-        // 1. Origin Island OS7 Spring Physics
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.island.animation.IslandAnimConfigsCommon", "updateMainCapsuleSpring", new IslandMainSpringHook());
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.island.animation.IslandAnimConfigsCommon", "springConfigAppToIsland", new IslandAppToIslandSpringHook());
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.island.animation.IslandAnimConfigsCommon", "springConfigIslandToApp", new IslandToAppSpringHook());
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.island.animation.IslandAnimConfigsCommon", "updateSubCapsuleSpring", new IslandSubSpringHook());
-
-        // 2. Origin Island All Apps (Plugin side)
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.systemuiplugin.notification.superx.policy.VivoSuperXNotificationPolicy", "shouldFilterOut", new IslandFilterHook());
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.systemuiplugin.superx.SuperXSettingsManager", "isSuperXEnabled", new SuperXEnabledHook());
-
-        // 3. Universal Badge & System Notification Unlock (Plugin side)
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.systemuiplugin.systemui.statusbar.notification.NotificationOpsManagerPlugin", "canForceOpenSwitch", new UniversalBadgePluginHook());
-        count += SystemSecurityHooks.hookAll(cl, "com.vivo.systemuiplugin.systemui.statusbar.notification.NotificationOpsManagerPlugin", "isUnBlockable", new SysNotifUnlockPluginHook());
-
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_ISLAND_SPRING, cl));
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_SUPERX_POLICY, cl));
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_SUPERX_SETTINGS, cl));
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_NOTIF_OPS_PLUGIN, cl));
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_PLUGIN_LISTENER, cl));
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_SUPERX_CAPSULE, cl));
         return count;
+    }
+
+    static int hookPluginClassIfMatch(Class<?> cls) {
+        if (cls == null) return 0;
+        String name = cls.getName();
+        int count = 0;
+        if (CLS_ISLAND_SPRING.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += hookDeclared(cls, "updateMainCapsuleSpring", new IslandMainSpringHook());
+            count += hookDeclared(cls, "springConfigAppToIsland", new IslandAppToIslandSpringHook());
+            count += hookDeclared(cls, "springConfigIslandToApp", new IslandToAppSpringHook());
+            count += hookDeclared(cls, "updateSubCapsuleSpring", new IslandSubSpringHook());
+            sPluginClassHits.incrementAndGet();
+        } else if (CLS_SUPERX_POLICY.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += hookDeclared(cls, "shouldFilterOut", new IslandFilterHook());
+            sPluginClassHits.incrementAndGet();
+        } else if (CLS_SUPERX_SETTINGS.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += hookDeclared(cls, "isSuperXEnabled", new SuperXEnabledHook());
+            sPluginClassHits.incrementAndGet();
+        } else if (CLS_NOTIF_OPS_PLUGIN.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += hookDeclared(cls, "canForceOpenSwitch", new UniversalBadgePluginHook());
+            count += hookDeclared(cls, "isUnBlockable", new SysNotifUnlockPluginHook());
+            sPluginClassHits.incrementAndGet();
+        } else if (CLS_PLUGIN_LISTENER.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += IslandAllAppsHooks.hookListenerClass(cls);
+            sPluginClassHits.incrementAndGet();
+        } else if (CLS_SUPERX_CAPSULE.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += IslandAllAppsHooks.hookCapsuleControllerClass(cls);
+            sPluginClassHits.incrementAndGet();
+        }
+        if (count > 0) {
+            XposedBridge.log(HookEntry.TAG + "Plugin hooked " + cls.getSimpleName() + " (" + count + ")");
+        }
+        return count;
+    }
+
+    private static int hookDeclared(Class<?> cls, String methodName, XC_MethodHook cb) {
+        int n = 0;
+        try {
+            Method[] methods = cls.getDeclaredMethods();
+            for (int i = 0; i < methods.length; i++) {
+                if (methodName.equals(methods[i].getName())) {
+                    XposedBridge.hookMethod(methods[i], cb);
+                    n++;
+                }
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(HookEntry.TAG + "ERR hookDeclared " + cls.getSimpleName() + "#" + methodName + ": " + t);
+        }
+        return n;
+    }
+
+    private static final class PluginClassLoaderBridgeHook extends XC_MethodHook {
+        @Override
+        protected void afterHookedMethod(MethodHookParam param) {
+            if (sPluginClassHits.get() >= 6) return;
+            if (param.args == null || param.args.length < 1 || !(param.args[0] instanceof String)) return;
+            String name = (String) param.args[0];
+            if (!name.startsWith("com.vivo.systemuiplugin.") && !name.startsWith("com.vivo.island.")) {
+                return;
+            }
+            Object res = param.getResult();
+            if (res instanceof Class) {
+                hookPluginClassIfMatch((Class<?>) res);
+            }
+        }
+    }
+
+    private static final class KeepLockscreenFilterHook extends XC_MethodHook {
+        private static final String EXTRA_RESTORE = "o5hf_restore_kg";
+
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (!ConfigStore.isEnabled("keep_lockscreen_notif", false)) return;
+            if (param.args == null || param.args.length < 1 || param.args[0] == null) return;
+            Class<?> entryCls = sNotifEntryCls;
+            Field f = sBelongToKeyguardField;
+            Object entry = param.args[0];
+            if (entryCls == null || f == null || !entryCls.isInstance(entry)) return;
+            try {
+                if (!f.getBoolean(entry)) {
+                    f.setBoolean(entry, true);
+                    param.setObjectExtra(EXTRA_RESTORE, Boolean.TRUE);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        protected void afterHookedMethod(MethodHookParam param) {
+            if (Boolean.TRUE.equals(param.getObjectExtra(EXTRA_RESTORE))) {
+                try {
+                    Field f = sBelongToKeyguardField;
+                    if (f != null && param.args != null && param.args.length >= 1 && param.args[0] != null) {
+                        f.setBoolean(param.args[0], false);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static final class UnseenNotifFilterHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (ConfigStore.isEnabled("keep_lockscreen_notif", false)) {
+                param.setResult(Boolean.FALSE);
+            }
+        }
     }
 
     private static final class HideDevModeHook extends XC_MethodHook {

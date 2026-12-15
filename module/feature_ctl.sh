@@ -1,20 +1,23 @@
 #!/system/bin/sh
-# OriginOS 5 Hidden Features Unlock — Single-source-of-truth controller (v3.0.0 Hybrid)
-# 44 toggles across 8 groups (19 KSU hardware props + 25 OriginOS 5 system/LSPosed hooks)
-# + 5 per-app lists. Auto-defers game_touch_pro & game_pic_stability to gamecube_z9_cn.
+# OriginOS 5 Hidden Features Unlock — Single-source-of-truth controller (v3.1.0 Hybrid)
+# 60 toggles across 6 native categories + 9 per-app lists (all default OFF, 0% GMS hook) + Backup/Restore + FCM Diag/Kick.
+# Auto-defers game_touch_pro & game_pic_stability to gamecube_z9_cn.
 
 MODDIR="${0%/*}"
 CONF="${O5_CONF_FILE:-/data/adb/originos5_hidden_features.conf}"
 SYS_CONF="${O5_SYS_CONF_FILE:-/data/system/o5hf.conf}"
+BACKUP_FILE="${O5_BACKUP_FILE:-/sdcard/Download/OriginOS5_Hidden_Features_backup.conf}"
 GC_MOD_DIR="${O5_GC_MOD_DIR:-/data/adb/modules/gamecube_z9_cn}"
 GC_CONF_FILE="${O5_GC_CONF_FILE:-/data/adb/gamecube_z9.conf}"
 COMPANION_PKG="com.haicu256.originos5.companion"
 COMPANION_APK="$MODDIR/apk/OriginOS5Companion.apk"
 
-ALL_KEYS="charge_limit bypass_charge disable_charge fps_144 per_app_hz full_aod aod_music dc_dimming five_level_zoom game_touch_pro game_pic_stability camera_tws_mic camera_p3 camera_zeiss camera_pro_raw low_latency_audio airpods_support island_all_apps island_music island_spring_os7 multi_freeform clipboard_overlay wifi_flow_info fcm_fix fcm_force_stop_wake fcm_keep_notif fcm_low_battery_standby fcm_gms_heartbeat fcm_gms_direct_hook recents_stealth universal_badge sys_notif_unlock fix_chat_bubbles disable_bg_net_restrict headsup_block ota_block ota_block_notifs installer_skip_security installer_skip_local domestic_block_prompts hide_dev_mode disable_flag_secure block_silent_reboot strongauth_72h multiwindow_force multiwindow_anim app_share extreme_perf circle_to_search vivo_privacy_control unlock_third_launcher unlock_cn_gms"
+ALL_KEYS="charge_limit bypass_charge disable_charge fps_144 per_app_hz full_aod aod_music aod_notif_all_apps dc_dimming five_level_zoom game_touch_pro game_pic_stability camera_tws_mic camera_p3 camera_zeiss camera_pro_raw low_latency_audio airpods_support multi_audio_focus multi_audio_no_duck island_all_apps island_music island_spring_os7 multi_freeform clipboard_overlay wifi_flow_info fcm_fix fcm_force_stop_wake fcm_keep_notif fcm_low_battery_standby fcm_gms_heartbeat fcm_block_vivo_gms_intercept notif_unfreeze_socket disable_sleep_standby recents_stealth universal_badge sys_notif_unlock fix_chat_bubbles disable_bg_net_restrict headsup_block keep_lockscreen_notif flash_notif flash_notif_screen_on ota_block ota_block_notifs installer_skip_security installer_skip_local domestic_block_prompts hide_dev_mode disable_flag_secure block_silent_reboot strongauth_72h multiwindow_force multiwindow_anim app_share extreme_perf circle_to_search vivo_privacy_control unlock_third_launcher unlock_cn_gms"
 RO_KEYS="fps_144 per_app_hz full_aod game_touch_pro airpods_support ota_block"
-LIST_KEYS="music_island_pkgs island_allow_pkgs fcm_allow_pkgs recents_stealth_pkgs headsup_block_pkgs"
-DEFAULT_MUSIC_LIST="com.google.android.youtube,com.google.android.apps.youtube.music,app.revanced.android.youtube,app.rvx.android.youtube,app.revanced.android.apps.youtube.music,com.spotify.music,com.apple.android.music,com.soundcloud.android,com.zing.mp3,com.nct.mp3"
+LIST_KEYS="music_island_pkgs island_allow_pkgs fcm_allow_pkgs notif_socket_pkgs aod_notif_pkgs recents_stealth_pkgs headsup_block_pkgs multi_audio_pkgs flash_notif_pkgs"
+DEFAULT_MUSIC_LIST="com.google.android.youtube,com.google.android.apps.youtube.music,app.revanced.android.youtube,app.rvx.android.youtube,app.revanced.android.apps.youtube.music,app.morphe.android.youtube,app.morphe.android.apps.youtube.music,com.spotify.music,com.apple.android.music,com.soundcloud.android,com.zing.mp3,com.nct.mp3,ht.nct,com.miui.player,com.maxmpz.audioplayer,org.videolan.vlc"
+DEFAULT_AOD_NOTIF_BASE="com.android.contacts;com.android.gm;com.android.mms;com.tencent.mm;"
+DEFAULT_CHAT_CHECK_PKGS="com.zing.zalo com.facebook.orca com.facebook.katana org.telegram.messenger com.whatsapp com.discord com.google.android.gm"
 
 run_resetprop() {
   if [ -n "${O5_RESETPROP_BIN:-}" ] && [ -x "$O5_RESETPROP_BIN" ]; then
@@ -146,9 +149,9 @@ list_${_lk}
           ;;
       esac
     done
-    if [ "$_migrated" = "1" ] || grep -Eq '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard)=' "$CONF" 2>/dev/null; then
+    if [ "$_migrated" = "1" ] || grep -Eq '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard|status_bar_lunar|fcm_gms_direct_hook)=' "$CONF" 2>/dev/null; then
       _mtmp="${CONF}.mig.$$"
-      grep -Ev '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard)=' "$CONF" 2>/dev/null > "$_mtmp" || true
+      grep -Ev '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard|status_bar_lunar|fcm_gms_direct_hook)=' "$CONF" 2>/dev/null > "$_mtmp" || true
       mv "$_mtmp" "$CONF"
     fi
   fi
@@ -233,7 +236,7 @@ is_valid_list_key() {
 }
 
 sync_companion_conf() {
-  ensure_conf
+  load_conf_cache
   _blob=""
   for _ck in $ALL_KEYS; do
     _cv=$(get_conf "$_ck")
@@ -297,6 +300,121 @@ apply_circle_to_search_bg() {
       cmd appops set com.google.android.googlequicksearchbox RUN_ANY_IN_BACKGROUND default 2>/dev/null || true
     fi
   fi
+}
+
+apply_notif_unfreeze_socket() {
+  _nv="$1"
+  _npkgs=$(get_list notif_socket_pkgs | tr ',' ' ')
+  [ -z "$_npkgs" ] && return 0
+  for _np in $_npkgs; do
+    [ -z "$_np" ] && continue
+    if [ "$_nv" = "1" ]; then
+      dumpsys deviceidle whitelist "+${_np}" >/dev/null 2>&1 || true
+      cmd appops set "$_np" RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true
+      cmd appops set "$_np" RUN_IN_BACKGROUND allow 2>/dev/null || true
+      am set-standby-bucket "$_np" active 2>/dev/null || true
+    else
+      dumpsys deviceidle whitelist "-${_np}" >/dev/null 2>&1 || true
+      cmd appops set "$_np" RUN_ANY_IN_BACKGROUND default 2>/dev/null || true
+      cmd appops set "$_np" RUN_IN_BACKGROUND default 2>/dev/null || true
+    fi
+  done
+}
+
+apply_disable_sleep_standby() {
+  _sv="$1"
+  if [ "$_sv" = "1" ]; then
+    run_settings put system power_sleep_mode_enabled 0
+    run_settings put secure basic_sleep_enabled 0
+    run_settings put system pem_in_sleepmode 0
+    run_settings put secure pem_in_sleepmode 0
+  else
+    run_settings put system power_sleep_mode_enabled 1
+    run_settings put secure basic_sleep_enabled 1
+  fi
+}
+
+apply_aod_notif_all_apps() {
+  _av="$1"
+  if [ "$_av" = "1" ]; then
+    _alist="$DEFAULT_AOD_NOTIF_BASE"
+    _custom=$(get_list aod_notif_pkgs | tr ',' ' ')
+    if [ -n "$_custom" ]; then
+      _src="$_custom"
+    else
+      _src=$(run_pm list packages -3 | sed 's/^package://' | sort)
+    fi
+    for _ap in $_src; do
+      [ -z "$_ap" ] && continue
+      case ";$_alist" in
+        *";${_ap};"*) ;;
+        *) _alist="${_alist}${_ap};" ;;
+      esac
+    done
+    run_settings put secure allow_notification_applist_v3 "$_alist"
+  else
+    run_settings put secure allow_notification_applist_v3 "$DEFAULT_AOD_NOTIF_BASE"
+  fi
+}
+
+fcm_target_pkgs() {
+  _tlist=""
+  for _lk in fcm_allow_pkgs notif_socket_pkgs; do
+    _lv=$(get_list "$_lk" | tr ',' ' ')
+    [ -n "$_lv" ] && _tlist="$_tlist $_lv"
+  done
+  if [ -z "$(echo "$_tlist" | tr -d ' ')" ]; then
+    echo "$DEFAULT_CHAT_CHECK_PKGS"
+  else
+    echo "$_tlist" | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' '
+  fi
+}
+
+run_fcm_diag() {
+  _gcm=$(dumpsys -t 3 activity service com.google.android.gms/.gcm.GcmService 2>/dev/null || true)
+  _conn=$(printf '%s\n' "$_gcm" | grep -m 1 'connected=' | sed 's/^[[:space:]]*//')
+  [ -z "$_conn" ] && _conn="disconnected"
+  _hb=$(printf '%s\n' "$_gcm" | grep -m 1 'Heartbeat:' | sed 's/^[[:space:]]*//')
+  [ -z "$_hb" ] && _hb="unknown"
+  _stopped=""
+  _scnt=0
+  for _tp in $(fcm_target_pkgs); do
+    if run_pm path "$_tp" | grep -q "^package:"; then
+      if dumpsys package "$_tp" 2>/dev/null | grep -q "User 0:.*stopped=true"; then
+        _scnt=$((_scnt + 1))
+        if [ -z "$_stopped" ]; then _stopped="$_tp"; else _stopped="${_stopped},${_tp}"; fi
+      fi
+    fi
+  done
+  echo "FCM_CONNECTED=${_conn}"
+  echo "FCM_HEARTBEAT=${_hb}"
+  echo "FCM_STOPPED_COUNT=${_scnt}"
+  echo "FCM_STOPPED_PKGS=${_stopped}"
+}
+
+run_fcm_kick() {
+  _unstopped=0
+  for _tp in $(fcm_target_pkgs); do
+    if run_pm path "$_tp" | grep -q "^package:"; then
+      if dumpsys package "$_tp" 2>/dev/null | grep -q "User 0:.*stopped=true"; then
+        if cmd package unstop --user 0 "$_tp" >/dev/null 2>&1; then
+          _unstopped=$((_unstopped + 1))
+        fi
+      fi
+    fi
+  done
+  _hbok=0
+  for _spec in \
+    "-a com.google.android.intent.action.MCS_HEARTBEAT -p com.google.android.gms" \
+    "-a com.google.android.gms.gcm.ACTION_HEARTBEAT_NOW -p com.google.android.gms" \
+    "-a com.google.android.gcm.intent.SEND -n com.google.android.gms/.gcm.GcmSenderProxy"; do
+    # shellcheck disable=SC2086
+    if am broadcast --user 0 $_spec 2>/dev/null | grep -q "result=0"; then
+      _hbok=$((_hbok + 1))
+    fi
+  done
+  echo "OK:unstopped=${_unstopped};hb_ok=${_hbok}/3"
+  run_fcm_diag
 }
 
 apply_one_ro() {
@@ -414,6 +532,9 @@ apply_one() {
         run_settings put secure aod_show_music_switch 0
       fi
       ;;
+    aod_notif_all_apps)
+      apply_aod_notif_all_apps "$val"
+      ;;
     dc_dimming)
       if [ "$val" = "1" ]; then
         run_setprop persist.sys.dcdiming.en.vivo 1
@@ -504,6 +625,12 @@ apply_one() {
     circle_to_search)
       apply_circle_to_search_bg "$val"
       ;;
+    notif_unfreeze_socket)
+      apply_notif_unfreeze_socket "$val"
+      ;;
+    disable_sleep_standby)
+      apply_disable_sleep_standby "$val"
+      ;;
     *)
       # Companion LSPosed hook-only toggle: synced via Settings.Global
       ;;
@@ -529,7 +656,7 @@ check_companion_status() {
 cmd="${1:-status}"
 case "$cmd" in
   status)
-    ensure_conf
+    load_conf_cache
     echo "DEVICE_MODEL=$(getprop ro.product.model 2>/dev/null || echo unknown)"
     echo "OS_DISPLAY=$(getprop ro.vivo.os.build.display.id 2>/dev/null || echo OriginOS)"
     echo "LIVE_FPS_MAX=$(getprop persist.vivo.phone.fps_max 2>/dev/null || echo '')"
@@ -568,10 +695,36 @@ case "$cmd" in
     lval="${3:-}"
     is_valid_list_key "$lkey" || { echo "ERR: invalid list key $lkey" >&2; exit 2; }
     # Sanitize: allow only valid package chars & commas
+    _old_list=$(get_list "$lkey")
     _clean=$(printf '%s' "$lval" | tr -cd 'a-zA-Z0-9._,-' | sed 's/,,*/,/g; s/^,//; s/,$//')
     set_list_conf "$lkey" "$_clean"
+    if [ "$lkey" = "notif_socket_pkgs" ] && [ "$(get_conf notif_unfreeze_socket)" = "1" ]; then
+      # Cleanly un-whitelist any package removed from the previous list
+      for _op in $(printf '%s' "$_old_list" | tr ',' ' '); do
+        [ -z "$_op" ] && continue
+        case ",${_clean}," in
+          *",${_op},"*) ;;
+          *)
+            dumpsys deviceidle whitelist "-${_op}" >/dev/null 2>&1 || true
+            cmd appops set "$_op" RUN_ANY_IN_BACKGROUND default 2>/dev/null || true
+            cmd appops set "$_op" RUN_IN_BACKGROUND default 2>/dev/null || true
+            ;;
+        esac
+      done
+      apply_notif_unfreeze_socket 1
+    elif [ "$lkey" = "aod_notif_pkgs" ] && [ "$(get_conf aod_notif_all_apps)" = "1" ]; then
+      apply_aod_notif_all_apps 1
+    fi
     sync_companion_conf
     echo "OK:list_${lkey}=${_clean}"
+    ;;
+  fcm_diag)
+    ensure_conf
+    run_fcm_diag
+    ;;
+  fcm_kick)
+    ensure_conf
+    run_fcm_kick
     ;;
   list_user_apps)
     run_pm list packages -3 | sed 's/^package://' | sort
@@ -590,7 +743,7 @@ case "$cmd" in
     fi
     ;;
   apply)
-    ensure_conf
+    load_conf_cache
     for k in $ALL_KEYS; do
       is_gc_locked_key "$k" && continue
       v=$(get_conf "$k")
@@ -600,7 +753,7 @@ case "$cmd" in
     echo "OK:applied"
     ;;
   apply_ro)
-    ensure_conf
+    load_conf_cache
     for k in $RO_KEYS; do
       is_gc_locked_key "$k" && continue
       v=$(get_conf "$k")
@@ -626,6 +779,56 @@ case "$cmd" in
     sync_companion_conf
     echo "OK:all_enabled"
     ;;
+  backup)
+    load_conf_cache
+    _bfile="${2:-$BACKUP_FILE}"
+    mkdir -p "$(dirname "$_bfile")" 2>/dev/null || true
+    _btmp="${_bfile}.tmp.$$"
+    {
+      echo "# OriginOS 5 Hidden Features Backup v3.1.0"
+      for _bk in $ALL_KEYS; do
+        echo "${_bk}=$(get_conf "$_bk")"
+      done
+      for _blk in $LIST_KEYS; do
+        echo "list_${_blk}=$(get_list "$_blk")"
+      done
+    } > "$_btmp" || { rm -f "$_btmp" 2>/dev/null; echo "ERR: cannot write $_bfile" >&2; exit 6; }
+    mv "$_btmp" "$_bfile"
+    echo "OK:backup=${_bfile}"
+    ;;
+  restore)
+    _rfile="${2:-$BACKUP_FILE}"
+    if [ ! -f "$_rfile" ] || [ ! -r "$_rfile" ]; then
+      echo "ERR: backup not found at $_rfile" >&2
+      exit 7
+    fi
+    ensure_conf
+    _rcount=0
+    while IFS='=' read -r _rk _rv; do
+      case "$_rk" in
+        ''|'#'*) continue ;;
+        list_*)
+          _rlk="${_rk#list_}"
+          if is_valid_list_key "$_rlk"; then
+            _rclean=$(printf '%s' "$_rv" | tr -cd 'a-zA-Z0-9._,-' | sed 's/,,*/,/g; s/^,//; s/,$//')
+            set_list_conf "$_rlk" "$_rclean"
+            _rcount=$((_rcount + 1))
+          fi
+          ;;
+        *)
+          if is_valid_key "$_rk" && { [ "$_rv" = "0" ] || [ "$_rv" = "1" ]; }; then
+            if ! is_gc_locked_key "$_rk"; then
+              set_conf "$_rk" "$_rv"
+              apply_one "$_rk" "$_rv"
+              _rcount=$((_rcount + 1))
+            fi
+          fi
+          ;;
+      esac
+    done < "$_rfile"
+    sync_companion_conf
+    echo "OK:restored=${_rcount}"
+    ;;
   reset)
     for k in $ALL_KEYS; do
       is_gc_locked_key "$k" && continue
@@ -636,7 +839,7 @@ case "$cmd" in
     echo "OK:reset"
     ;;
   *)
-    echo "Usage: $0 {status|set <key> <0|1>|set_list <list_key> <csv>|list_user_apps|install_companion|apply|apply_ro|boot_sync|enable_all|reset}" >&2
+    echo "Usage: $0 {status|set <key> <0|1>|set_list <list_key> <csv>|list_user_apps|install_companion|fcm_diag|fcm_kick|backup [file]|restore [file]|apply|apply_ro|boot_sync|enable_all|reset}" >&2
     exit 1
     ;;
 esac

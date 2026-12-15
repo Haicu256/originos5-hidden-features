@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * OriginOS 5 FCM Fix (full system_server stack + opt-in GMS heartbeat) + Selective Recents Keep-Alive:
- * System-server layers (0% GMS injection, preserves Play Integrity 3-green):
+ * System-server layers:
  *  1. VivoBroadcastQueueModernImpl: inject FCM into UNFILTER_ACTION_MAP + bypass filterBroadcastIfNeed
  *  2. ActivityManagerService.broadcastIntentLocked: attach FLAG_INCLUDE_STOPPED_PACKAGES for FCM pushes
  *  3. VivoBringupController.shouldPreventStartProcess: allow GMS/system to wake target apps
@@ -38,8 +38,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *     keep unread notifications when swiped away in Recents (reasons 5, 10020, 10021)
  *  7. Low-Battery Standby (fcm_low_battery_standby, opt-in):
  *     20s after FCM wake, move non-foreground app to STANDBY_BUCKET_RARE (40) & trim idle bg procs
- * Optional GMS layer (fcm_gms_heartbeat, default OFF, requires manually ticking GMS in LSPosed):
- *  8. AlarmManager clamp for MCS/GCM heartbeat alarms (>4.5 min)
+ * Additional system_server layers:
+ *  8. AlarmManagerService#setImpl clamp for MCS/GCM heartbeat alarms (>4.5 min)
+ *  9. VivoAlarmMgrServiceImpl#checkAllowInterceptGmsAlarms / getInterceptGMS (block Vivo cut-net GMS alarm drop)
+ * 10. FreezeStateHelperImpl#requestFrozen guard for notif_unfreeze_socket (non-FCM socket apps)
  */
 public final class FcmAndKeepAliveHooks {
     private static final String ACTION_C2DM_RECEIVE = "com.google.android.c2dm.intent.RECEIVE";
@@ -63,6 +65,8 @@ public final class FcmAndKeepAliveHooks {
 
     private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
     private static final ConcurrentHashMap<String, Runnable> sStandbyTasks = new ConcurrentHashMap<String, Runnable>();
+    private static volatile Class<?> sVivoBqCls;
+    private static volatile boolean sUnfilterMapInjected = false;
 
     private FcmAndKeepAliveHooks() {}
 
@@ -72,19 +76,9 @@ public final class FcmAndKeepAliveHooks {
         // 1. Inject FCM actions into VivoBroadcastQueueModernImpl.UNFILTER_ACTION_MAP
         try {
             Class<?> vbq = XposedHelpers.findClassIfExists("com.android.server.am.VivoBroadcastQueueModernImpl", cl);
-            if (vbq != null && ConfigStore.isEnabled("fcm_fix", false)) {
-                Object mapObj = XposedHelpers.getStaticObjectField(vbq, "UNFILTER_ACTION_MAP");
-                if (mapObj instanceof ArrayMap) {
-                    @SuppressWarnings("unchecked")
-                    ArrayMap<String, ArrayList<String>> map = (ArrayMap<String, ArrayList<String>>) mapObj;
-                    synchronized (map) {
-                        if (!map.containsKey(ACTION_C2DM_RECEIVE)) {
-                            map.put(ACTION_C2DM_RECEIVE, new ArrayList<String>(Arrays.asList(PKG_GMS)));
-                        }
-                        if (!map.containsKey(ACTION_FCM_EVENT)) {
-                            map.put(ACTION_FCM_EVENT, new ArrayList<String>(Arrays.asList("unknown")));
-                        }
-                    }
+            if (vbq != null) {
+                sVivoBqCls = vbq;
+                if (ConfigStore.isEnabled("fcm_fix", false) && ensureUnfilterActionMapInjected()) {
                     count++;
                 }
             }
@@ -119,6 +113,10 @@ public final class FcmAndKeepAliveHooks {
         // 9. Zero-GMS-hook Heartbeat Clamp inside system_server AlarmManagerService#setImpl
         //    (clamps GMS GCM_HB_ALARM / GCM_CONN_ALARM without ever injecting into com.google.android.gms!)
         count += SystemSecurityHooks.hookAll(cl, "com.android.server.alarm.AlarmManagerService", "setImpl", new SystemServerGmsHeartbeatHook());
+
+        // 10. Block Vivo PEM cut-net GMS alarm interception in VivoAlarmMgrServiceImpl
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.alarm.VivoAlarmMgrServiceImpl", "checkAllowInterceptGmsAlarms", new VivoGmsAlarmInterceptFalseHook());
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.alarm.VivoAlarmMgrServiceImpl", "getInterceptGMS", new VivoGmsAlarmInterceptZeroHook());
 
         return count;
     }
@@ -224,18 +222,28 @@ public final class FcmAndKeepAliveHooks {
         return SystemSecurityHooks.hookAll(cl, "com.vivo.upslide.speedup.service.KillBgAppsService", "triggerSpeedUp", new UpSlideReserveHook());
     }
 
-    /**
-     * Method 2 (opt-in default OFF, red-warned): Direct GMS process hook.
-     * Only activates if user explicitly enables fcm_gms_direct_hook AND manually ticks com.google.android.gms in LSPosed.
-     */
-    public static int initGmsDirect(ClassLoader cl) {
-        if (!ConfigStore.isEnabled("fcm_gms_direct_hook", false)) {
-            return 0;
-        }
-        int count = 0;
-        count += SystemSecurityHooks.hookAll(cl, "android.app.AlarmManager", "setAndAllowWhileIdle", new GmsDirectHeartbeatHook());
-        count += SystemSecurityHooks.hookAll(cl, "android.app.AlarmManager", "setExactAndAllowWhileIdle", new GmsDirectHeartbeatHook());
-        return count;
+    static boolean ensureUnfilterActionMapInjected() {
+        if (sUnfilterMapInjected) return true;
+        Class<?> vbq = sVivoBqCls;
+        if (vbq == null) return false;
+        try {
+            Object mapObj = XposedHelpers.getStaticObjectField(vbq, "UNFILTER_ACTION_MAP");
+            if (mapObj instanceof ArrayMap) {
+                @SuppressWarnings("unchecked")
+                ArrayMap<String, ArrayList<String>> map = (ArrayMap<String, ArrayList<String>>) mapObj;
+                synchronized (map) {
+                    if (!map.containsKey(ACTION_C2DM_RECEIVE)) {
+                        map.put(ACTION_C2DM_RECEIVE, new ArrayList<String>(Arrays.asList(PKG_GMS)));
+                    }
+                    if (!map.containsKey(ACTION_FCM_EVENT)) {
+                        map.put(ACTION_FCM_EVENT, new ArrayList<String>(Arrays.asList("unknown")));
+                    }
+                }
+                sUnfilterMapInjected = true;
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     static boolean isFcmIntent(Intent intent) {
@@ -275,6 +283,10 @@ public final class FcmAndKeepAliveHooks {
     static void schedulePostFcmStandby(String pkg) {
         if (pkg == null || !ConfigStore.isEnabled("fcm_low_battery_standby", false)) return;
         if (!isTargetedChatPkg(pkg)) return;
+        if (ConfigStore.isEnabled("notif_unfreeze_socket", false)) {
+            Set<String> socketPkgs = ConfigStore.getPkgList("notif_socket_pkgs", null);
+            if (socketPkgs.contains(pkg)) return;
+        }
         Runnable prev = sStandbyTasks.remove(pkg);
         if (prev != null) sMainHandler.removeCallbacks(prev);
         Runnable task = new StandbyTrimRunnable(pkg);
@@ -346,6 +358,7 @@ public final class FcmAndKeepAliveHooks {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) {
             if (!ConfigStore.isEnabled("fcm_fix", false)) return;
+            ensureUnfilterActionMapInjected();
             if (param.args == null || param.args.length <= intentIdx) return;
             if (!(param.args[intentIdx] instanceof Intent)) return;
             Intent intent = (Intent) param.args[intentIdx];
@@ -450,7 +463,9 @@ public final class FcmAndKeepAliveHooks {
     private static final class StealthFreezeGuardHook extends XC_MethodHook {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) {
-            if (!ConfigStore.isEnabled("recents_stealth", false)) return;
+            boolean stealthOn = ConfigStore.isEnabled("recents_stealth", false);
+            boolean socketOn = ConfigStore.isEnabled("notif_unfreeze_socket", false);
+            if (!stealthOn && !socketOn) return;
             if (param.args == null || param.args.length < 2) return;
             String pkg = null;
             boolean isFreeze = false;
@@ -462,8 +477,11 @@ public final class FcmAndKeepAliveHooks {
                 isFreeze = ((Boolean) param.args[2]).booleanValue();
             }
             if (!isFreeze || pkg == null) return;
-            Set<String> protectedPkgs = ConfigStore.getPkgList("recents_stealth_pkgs", null);
-            if (protectedPkgs.contains(pkg)) {
+            if (stealthOn && ConfigStore.getPkgList("recents_stealth_pkgs", null).contains(pkg)) {
+                param.setResult(null);
+                return;
+            }
+            if (socketOn && ConfigStore.getPkgList("notif_socket_pkgs", null).contains(pkg)) {
                 param.setResult(null);
             }
         }
@@ -533,7 +551,6 @@ public final class FcmAndKeepAliveHooks {
 
     /**
      * Clamps GMS GCM_HB_ALARM / GCM_CONN_ALARM inside system_server AlarmManagerService#setImpl.
-     * Never injects into com.google.android.gms -> com.google.android.gms.unstable (Play Integrity) stays 100% pure!
      */
     private static final class SystemServerGmsHeartbeatHook extends XC_MethodHook {
         @Override
@@ -576,32 +593,20 @@ public final class FcmAndKeepAliveHooks {
         }
     }
 
-    private static final class GmsDirectHeartbeatHook extends XC_MethodHook {
+    private static final class VivoGmsAlarmInterceptFalseHook extends XC_MethodHook {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) {
-            if (!ConfigStore.isEnabled("fcm_gms_direct_hook", false)) return;
-            if (param.args == null || param.args.length < 3) return;
-            if (!(param.args[0] instanceof Integer) || !(param.args[1] instanceof Long) || !(param.args[2] instanceof PendingIntent)) {
-                return;
+            if (ConfigStore.isEnabled("fcm_block_vivo_gms_intercept", false)) {
+                param.setResult(Boolean.FALSE);
             }
-            int type = ((Integer) param.args[0]).intValue();
-            long triggerAt = ((Long) param.args[1]).longValue();
-            PendingIntent pi = (PendingIntent) param.args[2];
-            try {
-                Object intentObj = XposedHelpers.callMethod(pi, "getIntent");
-                if (!(intentObj instanceof Intent)) return;
-                String act = ((Intent) intentObj).getAction();
-                if (act == null || (!act.contains("HEARTBEAT") && !act.contains("GCM_HB") && !act.contains("GCM_CONN") && !act.contains("MCS"))) {
-                    return;
-                }
-                long now = (type == AlarmManager.ELAPSED_REALTIME || type == AlarmManager.ELAPSED_REALTIME_WAKEUP)
-                        ? SystemClock.elapsedRealtime()
-                        : System.currentTimeMillis();
-                long delay = triggerAt - now;
-                if (delay > MAX_HEARTBEAT_DELAY_MS) {
-                    param.args[1] = Long.valueOf(now + MAX_HEARTBEAT_DELAY_MS);
-                }
-            } catch (Throwable ignored) {
+        }
+    }
+
+    private static final class VivoGmsAlarmInterceptZeroHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (ConfigStore.isEnabled("fcm_block_vivo_gms_intercept", false)) {
+                param.setResult(Integer.valueOf(0));
             }
         }
     }

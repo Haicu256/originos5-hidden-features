@@ -11,6 +11,8 @@ public abstract class XC_MethodHook {
         public void setResult(Object result) {}
         public Throwable getThrowable() { return null; }
         public boolean hasThrowable() { return false; }
+        public Object getObjectExtra(String key) { return null; }
+        public void setObjectExtra(String key, Object o) {}
     }
     public class Unhook {
         public void unhook() {}

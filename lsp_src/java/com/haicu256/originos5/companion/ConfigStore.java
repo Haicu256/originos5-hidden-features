@@ -164,8 +164,10 @@ public final class ConfigStore {
             }
         }
         Set<String> unmod = Collections.unmodifiableSet(result);
-        synchronized (sListCache) {
-            sListCache.put(listKey, new CachedList(now, unmod));
+        if (cr != null || !sFlagMap.isEmpty()) {
+            synchronized (sListCache) {
+                sListCache.put(listKey, new CachedList(now, unmod));
+            }
         }
         return unmod;
     }

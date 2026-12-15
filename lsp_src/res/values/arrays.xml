@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 8 safe non-GMS system scopes (keeps com.google.android.gms.unstable untouched for Play Integrity 3 green).
-         If user explicitly enables fcm_gms_heartbeat (OFF by default), they manually tick com.google.android.gms in LSPosed. -->
+    <!-- 8 system scopes for OriginOS 5 Companion -->
     <string-array name="xposed_scope">
         <item>android</item>
         <item>com.android.systemui</item>

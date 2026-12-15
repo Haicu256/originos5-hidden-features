@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MOD="$ROOT/module"
 
 # 1. Shell syntax check for every script
-for f in "$MOD/feature_ctl.sh" "$MOD/apply_props.sh" "$MOD/post-fs-data.sh" "$MOD/late-load.sh" "$MOD/customize.sh" "$MOD/uninstall.sh" "$MOD/META-INF/com/google/android/update-binary" "$ROOT/lsp_src/build_apk.sh"; do
+for f in "$MOD/feature_ctl.sh" "$MOD/apply_props.sh" "$MOD/post-fs-data.sh" "$MOD/late-load.sh" "$MOD/service.sh" "$MOD/customize.sh" "$MOD/uninstall.sh" "$MOD/META-INF/com/google/android/update-binary" "$ROOT/lsp_src/build_apk.sh"; do
   sh -n "$f"
 done
 
@@ -30,8 +30,9 @@ ui_locs = re.findall(r'loc:\s*"([^"]+)"', js)
 
 assert len(ui_keys) == len(set(ui_keys)), "Duplicate UI keys!"
 assert set(ui_keys) == ctl_keys, f"Key mismatch! only_ctl={ctl_keys - set(ui_keys)} only_ui={set(ui_keys) - ctl_keys}"
-assert len(ui_keys) == 52, f"Expected 52 keys, got {len(ui_keys)}"
-assert len(ui_locs) == 52, f"Expected 52 loc entries, got {len(ui_locs)}"
+assert len(ui_keys) == 60, f"Expected 60 keys, got {len(ui_keys)}"
+assert len(ui_locs) == 60, f"Expected 60 loc entries, got {len(ui_locs)}"
+assert "fcm_gms_direct_hook" not in ctl_keys, "fcm_gms_direct_hook must be removed"
 
 m_lists = re.search(r'^LIST_KEYS="([^"]+)"', ctl, re.M)
 assert m_lists, "missing LIST_KEYS"
@@ -72,7 +73,7 @@ cat > "$TMP/bin/pm" <<'EOF'
 echo "PM $*" >> "$MOCK_LOG"
 if [ "$1" = "path" ]; then
   case "$2" in
-    com.bbk.iqoo.logsystem|com.vivo.devicereg|com.vivo.safecenter|com.google.android.googlequicksearchbox|com.haicu256.originos5.companion)
+    com.bbk.iqoo.logsystem|com.vivo.devicereg|com.vivo.safecenter|com.google.android.googlequicksearchbox|com.haicu256.originos5.companion|com.zing.zalo)
       echo "package:/system/app/mock.apk"
       ;;
   esac
@@ -88,18 +89,32 @@ EOF
 cat > "$TMP/bin/am" <<'EOF'
 #!/bin/sh
 echo "AM $*" >> "$MOCK_LOG"
+if [ "$1" = "broadcast" ]; then
+  echo "Broadcast completed: result=0"
+fi
+EOF
+cat > "$TMP/bin/dumpsys" <<'EOF'
+#!/bin/sh
+echo "DUMPSYS $*" >> "$MOCK_LOG"
+if echo "$*" | grep -q "GcmService"; then
+  echo "    connected=mtalk.google.com/1.2.3.4,port=5228"
+  echo "    Heartbeat: alarm(04:30 initial: 270s)"
+elif [ "$1" = "package" ] && [ "$2" = "com.zing.zalo" ]; then
+  echo "    User 0: installed=true stopped=true"
+  echo "    User 999: installed=false stopped=true"
+fi
 EOF
 cat > "$TMP/mock_resetprop" <<'EOF'
 #!/bin/sh
 echo "RESETPROP $1=$2" >> "$MOCK_LOG"
 EOF
-chmod +x "$TMP/bin/setprop" "$TMP/bin/getprop" "$TMP/bin/settings" "$TMP/bin/pm" "$TMP/bin/cmd" "$TMP/bin/am" "$TMP/mock_resetprop"
+chmod +x "$TMP/bin/setprop" "$TMP/bin/getprop" "$TMP/bin/settings" "$TMP/bin/pm" "$TMP/bin/cmd" "$TMP/bin/am" "$TMP/bin/dumpsys" "$TMP/mock_resetprop"
 
 run_ctl() {
   PATH="$TMP/bin:$PATH" O5_CONF_FILE="$TMP/o5.conf" O5_SYS_CONF_FILE="$TMP/sys/o5hf.conf" O5_GC_MOD_DIR="$TMP/no_gc_mod" O5_GC_CONF_FILE="$TMP/no_gc.conf" O5_RESETPROP_BIN="$TMP/mock_resetprop" MOCK_LOG="$TMP/ctl.log" sh "$MOD/feature_ctl.sh" "$@"
 }
 
-# Test A: fresh install defaults ALL 52 keys to OFF (0) and syncs Settings.Global + sys mirror
+# Test A: fresh install defaults ALL 60 keys to OFF (0) and syncs Settings.Global + sys mirror
 : > "$TMP/ctl.log"
 run_ctl apply | grep -q "OK:applied"
 STATUS_DEF=$(run_ctl status)
@@ -108,7 +123,7 @@ echo "$STATUS_DEF" | grep -q "COMPANION_INSTALLED=1"
 if echo "$STATUS_DEF" | grep -q "^FEAT_.*=1$"; then
   echo "FAIL: fresh install should default ALL features to 0"; exit 1
 fi
-[ "$(echo "$STATUS_DEF" | grep -c '^FEAT_.*=0$')" -eq 52 ]
+[ "$(echo "$STATUS_DEF" | grep -c '^FEAT_.*=0$')" -eq 60 ]
 echo "$STATUS_DEF" | grep -q "LIST_music_island_pkgs=.*com.spotify.music"
 grep -q "SETTINGS put global o5hf_cfg_v3 " "$TMP/ctl.log"
 [ -f "$TMP/sys/o5hf.conf" ]
@@ -125,6 +140,24 @@ grep -q "PM disable com.vivo.safecenter/.antiphonefraud.AntiPhoneFraudService" "
 run_ctl set circle_to_search 1 | grep -q "OK:circle_to_search=1"
 grep -q "CMD appops set com.google.android.googlequicksearchbox RUN_ANY_IN_BACKGROUND allow" "$TMP/ctl.log"
 grep -q "AM set-standby-bucket com.google.android.googlequicksearchbox active" "$TMP/ctl.log"
+run_ctl set disable_sleep_standby 1 | grep -q "OK:disable_sleep_standby=1"
+grep -q "SETTINGS put system power_sleep_mode_enabled 0" "$TMP/ctl.log"
+grep -q "SETTINGS put secure basic_sleep_enabled 0" "$TMP/ctl.log"
+run_ctl set aod_notif_all_apps 1 | grep -q "OK:aod_notif_all_apps=1"
+grep -q "SETTINGS put secure allow_notification_applist_v3 .*com.zing.zalo" "$TMP/ctl.log"
+run_ctl set_list notif_socket_pkgs "com.zing.zalo,com.mbmobile" | grep -q "OK:list_notif_socket_pkgs=com.zing.zalo,com.mbmobile"
+run_ctl set notif_unfreeze_socket 1 | grep -q "OK:notif_unfreeze_socket=1"
+grep -q "DUMPSYS deviceidle whitelist +com.zing.zalo" "$TMP/ctl.log"
+grep -q "CMD appops set com.zing.zalo RUN_ANY_IN_BACKGROUND allow" "$TMP/ctl.log"
+: > "$TMP/ctl.log"
+run_ctl set_list notif_socket_pkgs "com.zing.zalo" | grep -q "OK:list_notif_socket_pkgs=com.zing.zalo"
+grep -q "DUMPSYS deviceidle whitelist -com.mbmobile" "$TMP/ctl.log"
+grep -q "CMD appops set com.mbmobile RUN_ANY_IN_BACKGROUND default" "$TMP/ctl.log"
+DIAG_OUT=$(run_ctl fcm_diag)
+echo "$DIAG_OUT" | grep -q "FCM_CONNECTED=connected=mtalk.google.com"
+echo "$DIAG_OUT" | grep -q "FCM_STOPPED_COUNT=1"
+KICK_OUT=$(run_ctl fcm_kick)
+echo "$KICK_OUT" | grep -q "OK:unstopped=1;hb_ok=3/3"
 
 # Test C: toggling vivo_privacy_control OFF re-enables disabled components cleanly
 : > "$TMP/ctl.log"
@@ -172,7 +205,27 @@ echo "$MIG_OUT" | grep -q "FEAT_full_aod=1"
 echo "$MIG_OUT" | grep -q "FEAT_fcm_fix=0"
 echo "$MIG_OUT" | grep -q "FEAT_disable_flag_secure=0"
 
-# Test G: reset reverts all & invalid key rejected
+# Test G: backup & restore round-trip (preserves toggles & lists, ignores invalid/injected lines, respects GC lock)
+run_ctl set multi_audio_focus 1 | grep -q "OK:multi_audio_focus=1"
+run_ctl set keep_lockscreen_notif 1 | grep -q "OK:keep_lockscreen_notif=1"
+run_ctl set_list flash_notif_pkgs "com.zing.zalo,com.facebook.orca" | grep -q "OK:list_flash_notif_pkgs=com.zing.zalo,com.facebook.orca"
+O5_BACKUP_FILE="$TMP/o5_backup.conf" run_ctl backup | grep -q "OK:backup="
+[ -f "$TMP/o5_backup.conf" ]
+# Inject bogus key & bad value into backup to verify sanitizer ignores them
+printf 'bogus_key=1\nflash_notif=invalid\ngame_touch_pro=1\n' >> "$TMP/o5_backup.conf"
+run_ctl reset | grep -q "OK:reset"
+run_ctl set_list flash_notif_pkgs "" | grep -q "OK:list_flash_notif_pkgs="
+O5_BACKUP_FILE="$TMP/o5_backup.conf" run_ctl restore | grep -q "OK:restored="
+ST_RESTORED=$(run_ctl status)
+echo "$ST_RESTORED" | grep -q "FEAT_multi_audio_focus=1"
+echo "$ST_RESTORED" | grep -q "FEAT_keep_lockscreen_notif=1"
+echo "$ST_RESTORED" | grep -q "FEAT_flash_notif=0"
+echo "$ST_RESTORED" | grep -q "LIST_flash_notif_pkgs=com.zing.zalo,com.facebook.orca"
+if O5_BACKUP_FILE="$TMP/nonexistent.conf" run_ctl restore >/dev/null 2>&1; then
+  echo "FAIL: restore of missing file should fail"; exit 1
+fi
+
+# Test H: reset reverts all & invalid key rejected
 : > "$TMP/ctl.log"
 run_ctl reset | grep -q "OK:reset"
 grep -q "SETPROP persist.sys.dcdiming.en.vivo=0" "$TMP/ctl.log"
@@ -183,13 +236,14 @@ fi
 
 # 4. Verify build.sh produces valid flashable ZIP containing Companion APK + WebUI + scripts
 bash "$ROOT/build.sh" >/dev/null
-ZIP="$ROOT/dist/OriginOS5_Hidden_Features_v3.0.0.zip"
+ZIP="$ROOT/dist/OriginOS5_Hidden_Features_v3.1.0.zip"
 [ -f "$ZIP" ]
 unzip -l "$ZIP" | grep -q "META-INF/com/google/android/update-binary"
 unzip -l "$ZIP" | grep -q "webroot/index.html"
 unzip -l "$ZIP" | grep -q "feature_ctl.sh"
 unzip -l "$ZIP" | grep -q "late-load.sh"
+unzip -l "$ZIP" | grep -q "service.sh"
 unzip -l "$ZIP" | grep -q "apk/OriginOS5Companion.apk"
 ! unzip -l "$ZIP" | grep -q "\.idsig"
 
-echo "ALL v3.0.0 MODULE, COMPANION, DEFAULT-OFF, LIST, GC-SYNC, MIGRATION & WEBUI TESTS PASSED"
+echo "ALL v3.1.0 MODULE, COMPANION, DEFAULT-OFF, LIST, BACKUP/RESTORE, GC-SYNC, MIGRATION & WEBUI TESTS PASSED"

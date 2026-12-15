@@ -295,8 +295,9 @@
   }
   .feat-sub {
     font-size: 12.4px;
+    line-height: 1.42;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 3px;
   }
   .feat-sub .sr-note { color: var(--warn); font-weight: 500; }
   .feat-sub .lock-note { color: var(--warn); font-weight: 500; }
@@ -346,7 +347,8 @@
     position: relative;
   }
   .act-row:active { background: var(--card-active); }
-  .act-row + .act-row::before {
+  .act-row + .act-row::before,
+  .feat-row + .act-row::before {
     content: "";
     position: absolute;
     left: 16px; right: 16px; top: 0;
@@ -509,6 +511,14 @@
           <span>Làm mới trạng thái</span>
           <span class="act-hint">Đọc lại từ máy</span>
         </button>
+        <button class="act-row" id="btnBackup">
+          <span>Sao lưu cấu hình</span>
+          <span class="act-hint">Lưu về Download</span>
+        </button>
+        <button class="act-row" id="btnRestore">
+          <span>Khôi phục cấu hình</span>
+          <span class="act-hint">Đọc từ Download</span>
+        </button>
         <button class="act-row danger" id="btnReset">
           <span>Tắt toàn bộ về mặc định gốc</span>
           <span class="act-hint">Hoàn tác mọi mục</span>
@@ -588,53 +598,53 @@
       id: "notif",
       icon: "bell",
       title: "Thông báo & Chạy nền",
-      brief: "FCM Fix, giữ nền chọn app, huy hiệu Badge, Heads-Up",
+      brief: "FCM Fix, chống đóng băng, giữ thông báo khóa, Flash, Badge, Heads-Up",
       sections: [
         {
           title: "FCM & Đánh thức ứng dụng",
           items: [
             { key: "fcm_fix", name: "FCM Fix cốt lõi cho OriginOS 5", tier: "lsp", sr: true,
-              short: "Gỡ lọc CN autostart, tự rã băng & đánh thức push (sạch 3 xanh)",
-              listKey: "fcm_allow_pkgs", listHint: "Để trống = áp dụng cho tất cả ứng dụng (Force-Stop/Giữ thông báo tự ưu tiên Zalo, Messenger, Telegram, WhatsApp, Discord, Gmail).",
-              desc: "Chạy 100% trong system_server (không đụng GMS): bơm FCM vào UNFILTER_ACTION_MAP như ROM TW, gắn FLAG_INCLUDE_STOPPED_PACKAGES, bỏ chặn Bringup và tự rã băng QuickFrozen.",
-              loc: "Tự động áp dụng ở System Framework (không ảnh hưởng 3 xanh Play Integrity)",
+              short: "Gỡ chặn tự khởi chạy nội địa, tự rã băng QuickFrozen và đánh thức ứng dụng ngay khi có tin nhắn push FCM từ máy chủ Google.",
+              listKey: "fcm_allow_pkgs", listHint: "Để trống = áp dụng cho tất cả ứng dụng (riêng Buộc dừng, Giữ thông báo khi vuốt và Dọn nền 20s tự ưu tiên Zalo, Messenger, Facebook, Telegram, WhatsApp, Discord, Viber, Gmail).",
+              desc: "Chạy trong system_server: đưa action FCM vào danh sách miễn lọc UNFILTER_ACTION_MAP giống ROM Đài Loan, gắn cờ đánh thức app đã dừng, bỏ chặn Bringup của Vivo và tự rã băng QuickFrozen khi có gói tin tới.",
+              loc: "Tự động áp dụng ở lõi hệ thống (không cần chỉnh thêm trong Cài đặt)",
               prop: "AMS#broadcastIntentLocked + VivoBroadcastQueue + VivoBringup + FreezeState" },
             { key: "fcm_force_stop_wake", name: "Nhận tin nhắn sau khi Buộc dừng", tier: "lsp", sr: false,
-              short: "Bấm Force Stop vẫn sạch RAM nhưng tin nhắn/cuộc gọi đánh thức lại được",
-              desc: "Khi bấm Buộc dừng Zalo/Messenger/app trong danh sách FCM, tiến trình vẫn tắt sạch RAM nhưng giữ FLAG_STOPPED=false để tin nhắn & cuộc gọi VoIP đánh thức ngay.",
-              loc: "Hệ thống quản lý gói (System Framework · 0% rủi ro GMS)",
+              short: "Khi bấm Buộc dừng ứng dụng chat vẫn giải phóng sạch RAM, nhưng giữ trạng thái có thể đánh thức lại ngay khi có tin nhắn hoặc cuộc gọi đến.",
+              desc: "Can thiệp bước đánh dấu stopped=true lúc Buộc dừng đối với các ứng dụng trong danh sách FCM (hoặc nhóm chat mặc định khi để trống), giúp app tắt hẳn để tiết kiệm RAM nhưng không bị mất thông báo.",
+              loc: "Áp dụng khi bấm Buộc dừng trong Cài đặt › Ứng dụng",
               prop: "PackageManagerService / PackageManagerInternalBase#setPackageStoppedState" },
             { key: "fcm_keep_notif", name: "Giữ thông báo khi vuốt Đa nhiệm", tier: "lsp", sr: false,
-              short: "Không xóa thông báo chưa đọc lúc vuốt đóng app",
-              desc: "Giữ lại thông báo chưa đọc của app chat trong danh sách FCM khi vuốt bỏ thẻ khỏi màn hình Đa nhiệm.",
-              loc: "Thanh thông báo (NotificationManagerService · reasons 5/10020/10021)",
+              short: "Vuốt đóng thẻ ứng dụng chat khỏi màn hình Đa nhiệm nhưng vẫn giữ nguyên các thông báo chưa đọc trên thanh trạng thái, không bị hệ thống xóa theo.",
+              desc: "Chặn OriginOS tự hủy thông báo chưa đọc của ứng dụng trong danh sách FCM khi bạn vuốt bỏ thẻ app hoặc dọn đa nhiệm (bỏ qua các mã hủy 5, 10020, 10021).",
+              loc: "Khay thông báo & màn hình Đa nhiệm (áp dụng ngay)",
               prop: "NotificationManagerService#cancelAllNotificationsInt" },
             { key: "fcm_low_battery_standby", name: "Tiết kiệm pin sau khi nhận push (20s)", tier: "lsp", sr: false,
-              short: "Tự dọn nền sau 20s nếu bạn không mở app",
-              desc: "20 giây sau khi nhận push FCM, nếu bạn không mở app hoặc không có cuộc gọi, tự đưa app về STANDBY_BUCKET_RARE & dọn tiến trình nền nhưng vẫn nhận push tiếp theo.",
-              loc: "Hệ thống quản lý pin nền (System Framework)",
+              short: "Sau khi có tin nhắn đánh thức app 20 giây mà bạn không mở xem, tự đưa app về trạng thái chờ tiết kiệm pin và dọn tiến trình nền (bỏ qua app đang chọn ở Chống đóng băng).",
+              desc: "20 giây sau khi nhận gói push FCM, nếu bạn không mở ứng dụng lên màn hình chính và không có cuộc gọi, hệ thống tự chuyển app về bucket chờ RARE và dọn tiến trình phụ để giảm hao pin.",
+              loc: "Tự chạy ngầm theo sự kiện nhận push (0 vòng lặp nền)",
               prop: "UsageStatsManager#setAppStandbyBucket(RARE) + killBackgroundProcesses" }
           ]
         },
         {
-          title: "Nhịp tim kết nối & GMS (Tùy chọn nâng cao)",
+          id: "fcm_hb",
+          title: "Nhịp tim kết nối & GMS",
           items: [
-            { key: "fcm_gms_heartbeat", name: "Khóa nhịp tim <= 4.5 phút (Sạch 3 xanh)", tier: "lsp", sr: false,
-              short: "Chặn ở system_server, không đụng GMS (hơi tốn pin chờ hơn)",
-              desc: "Rút ngắn báo thức GCM_HB_ALARM / GCM_CONN_ALARM từ 16 phút xuống 4.5 phút ngay trong AlarmManagerService của hệ thống. Không tiêm vào GMS nên giữ nguyên 3 xanh.",
-              loc: "Hệ thống báo thức System Framework (không cần tích GMS trong LSPosed)",
-              prop: "AlarmManagerService#setImpl (clamp <= 270s · zero GMS hook)" },
-            { key: "fcm_gms_direct_hook", name: "Hook trực tiếp GMS Heartbeat", tier: "lsp", sr: true,
-              short: "Chỉ dùng nếu Cách 1 chưa giữ được kết nối",
-              warn: "Cảnh báo mất 3 xanh: phải tự tích thêm com.google.android.gms trong LSPosed, có thể ảnh hưởng Play Integrity. Không bật chung với Cách 1.",
-              desc: "Hook trực tiếp AlarmManager bên trong tiến trình GMS (không tự tích trong phạm vi đề xuất LSPosed để tránh mất 3 xanh ngoài ý muốn).",
-              loc: "Dịch vụ Google Play (phải tự tích com.google.android.gms trong LSPosed)",
-              prop: "AlarmManager#set*AllowWhileIdle (com.google.android.gms)" },
+            { key: "fcm_gms_heartbeat", name: "Khóa nhịp tim FCM <= 4.5 phút", tier: "lsp", sr: false,
+              short: "Rút ngắn chu kỳ giữ kết nối FCM từ 12–16 phút xuống tối đa 4.5 phút để tránh rớt mạng Wi-Fi/4G và giảm trễ tin nhắn (hơi tăng nhẹ pin chờ).",
+              desc: "Kẹp thời gian hẹn giờ của các báo thức giữ kết nối Google (GCM_HB_ALARM, GCM_CONN_ALARM, MCS_HEARTBEAT) về tối đa 270 giây ngay tại bộ hẹn giờ hệ thống.",
+              loc: "Hệ thống báo thức System Framework (có hiệu lực ngay ở chu kỳ tiếp theo)",
+              prop: "AlarmManagerService#setImpl (clamp <= 270s)" },
+            { key: "fcm_block_vivo_gms_intercept", name: "Chặn Vivo cắt báo thức GMS khi ngủ", tier: "lsp", sr: false,
+              short: "Ngăn cơ chế tiết kiệm pin đêm của Vivo âm thầm hủy bỏ các báo thức giữ kết nối Google khi bạn tắt màn hình lâu. Không tốn thêm pin nền.",
+              desc: "Vô hiệu hóa bộ chặn mInterceptGMSalarm trong VivoAlarmMgrServiceImpl (trên ROM nội địa Vivo sẽ trả -1 và vứt bỏ alarm của Google khi vào chế độ ngủ sâu / cắt mạng đêm).",
+              loc: "Bổ trợ trực tiếp cho FCM Fix & Khóa nhịp tim FCM (áp dụng ngay)",
+              prop: "VivoAlarmMgrServiceImpl#checkAllowInterceptGmsAlarms=false + getInterceptGMS=0" },
             { key: "unlock_cn_gms", name: "Gỡ giới hạn GMS nội địa (cn.google.services)", tier: "lsp", sr: true,
-              short: "Mở khóa tính năng GMS Quốc tế trong SystemConfig",
-              warn: "Lưu ý: chỉ bật nếu bạn cần Google Timeline / Nearby Share / GMS Quốc tế. Thay đổi cờ feature trong system_server (không tiêm vào GMS).",
-              desc: "Loại bỏ cờ cn.google.services và services_updater ngay khi SystemConfig khởi tạo.",
-              loc: "SystemConfig (cần Soft Reboot sau khi bật/tắt)",
+              short: "Loại bỏ cờ giới hạn vùng Trung Quốc của Google trong cấu hình hệ thống để mở các dịch vụ bản quốc tế như Dòng thời gian Maps hoặc Chia sẻ nhanh.",
+              warn: "Lưu ý: chỉ bật nếu bạn cần tính năng Google Quốc tế; không cần bật nếu chỉ muốn sửa trễ thông báo.",
+              desc: "Xóa cờ cn.google.services và com.google.android.feature.services_updater ngay khi SystemConfig khởi tạo danh sách tính năng thiết bị.",
+              loc: "Cấu hình tính năng hệ thống SystemConfig (cần Soft Reboot sau khi bật/tắt)",
               prop: "SystemConfig#addFeature / getAvailableFeatures" }
           ]
         },
@@ -642,37 +652,64 @@
           title: "Hiển thị thông báo & Giữ nền",
           items: [
             { key: "recents_stealth", name: "Giữ nền tàng hình khi vuốt Đa nhiệm", tier: "lsp", sr: false,
-              short: "Chỉ giữ sống các app bạn chọn khi vuốt/dọn RAM",
-              listKey: "recents_stealth_pkgs", listHint: "Chỉ các app được tích bên dưới mới được giữ chạy ngầm khi vuốt Đa nhiệm hoặc bấm nút chổi dọn RAM.",
-              desc: "Vuốt bỏ thẻ khỏi Đa nhiệm hoặc bấm chổi dọn RAM nhưng app đã chọn vẫn chạy ngầm, không gây tốn RAM toàn máy như AppRetention.",
-              loc: "Đa nhiệm (Recents) & nút chổi dọn RAM (System + UpSlide)",
+              short: "Vuốt bỏ thẻ khỏi Đa nhiệm hoặc bấm chổi dọn RAM nhưng các app bạn chọn vẫn chạy ngầm bình thường, không làm tốn RAM cho các app khác.",
+              listKey: "recents_stealth_pkgs", listHint: "Chỉ các ứng dụng được tích bên dưới mới được giữ sống chạy ngầm khi bạn vuốt bỏ khỏi Đa nhiệm hoặc bấm nút chổi dọn RAM.",
+              desc: "Chặn đóng tiến trình khi xóa tác vụ trong ActivityManagerService, thêm vào danh sách miễn dọn của thanh Đa nhiệm UpSlide và chống đóng băng QuickFrozen cho đúng các app đã chọn.",
+              loc: "Màn hình Đa nhiệm & nút chổi dọn RAM (bấm 'Chọn ứng dụng' ở ngay dưới tên mục)",
               prop: "AMS#removeTaskIfKillNeeded + KillBgAppsService#triggerSpeedUp" },
+            { key: "notif_unfreeze_socket", name: "Chống đóng băng QuickFrozen & Doze (App socket)", tier: "both", sr: false,
+              short: "Ngăn hệ thống đóng băng RAM và miễn chế độ ngủ Doze cho các app dùng kết nối riêng ngoài Google (Telegram, Zalo, ngân hàng). Chỉ áp cho app bạn chọn.",
+              listKey: "notif_socket_pkgs", listHint: "Chọn các ứng dụng nhắn tin/ngân hàng cần giữ kết nối liên tục (VD: Telegram, Zalo, Messenger). Không nên chọn quá nhiều app để tránh tốn pin chờ.",
+              desc: "Chặn Vivo QuickFrozen đóng băng các app đã chọn, thêm vào danh sách miễn Doze, mở quyền chạy nền RUN_ANY_IN_BACKGROUND và giữ mức ưu tiên active. Tự động không bị nút Tiết kiệm pin 20s dọn nền.",
+              loc: "Quản lý đóng băng + Miễn tối ưu pin Doze (áp dụng ngay khi lưu danh sách app)",
+              prop: "FreezeStateHelperImpl#requestFrozen + deviceidle whitelist + appops" },
+            { key: "disable_sleep_standby", name: "Tắt tối ưu chờ khi ngủ (Sleep Standby)", tier: "ksu", sr: false,
+              short: "Tắt chế độ ngủ sâu tự cắt mạng nền qua đêm của Vivo để không bị dồn thông báo tới sáng mới nổ đồng loạt.",
+              desc: "Đặt power_sleep_mode_enabled=0, basic_sleep_enabled=0 và pem_in_sleepmode=0 ngay lập tức. Khi tắt nút này sẽ khôi phục lại mặc định gốc (=1).",
+              loc: "Cài đặt › Pin › Quản lý tiết kiệm pin (áp dụng ngay, 0 MB RAM)",
+              prop: "settings system power_sleep_mode_enabled=0, secure basic_sleep_enabled=0" },
             { key: "universal_badge", name: "Huy hiệu thông báo (Badge) mọi app", tier: "lsp", sr: false,
-              short: "Bật chấm đỏ / số thông báo trên icon cho ứng dụng quốc tế",
-              desc: "Gỡ giới hạn danh sách trắng huy hiệu thông báo của Vivo trên màn hình chính.",
-              loc: "Cài đặt › Thông báo › Huy hiệu biểu tượng ứng dụng",
+              short: "Mở khóa chấm đỏ hoặc số đếm tin nhắn chưa đọc trên biểu tượng màn hình chính cho các ứng dụng quốc tế vốn bị ROM nội địa ẩn.",
+              desc: "Gỡ giới hạn danh sách trắng huy hiệu thông báo ở cả PreferencesHelper hệ thống lẫn NotificationOpsManagerPlugin của giao diện.",
+              loc: "Cài đặt › Thông báo & thanh trạng thái › Huy hiệu biểu tượng ứng dụng",
               prop: "PreferencesHelper#canShowBadge + NotificationOpsManagerPlugin" },
             { key: "sys_notif_unlock", name: "Mở khóa tắt thông báo app hệ thống", tier: "lsp", sr: false,
-              short: "Bỏ khóa xám nút bật/tắt thông báo của các app hệ thống Vivo",
-              desc: "Cho phép tắt hoặc tùy chỉnh các kênh thông báo hệ thống bị Vivo khóa mờ trong Cài đặt.",
-              loc: "Cài đặt › Ứng dụng › Thông báo (cả ứng dụng hệ thống)",
+              short: "Bỏ khóa mờ công tắc thông báo của các ứng dụng và kênh thông báo hệ thống Vivo để bạn có thể tự tắt các thông báo phiền.",
+              desc: "Mở khóa thuộc tính không thể chặn (isImportanceLocked / isUnBlockable) đối với các kênh thông báo hệ thống trong phần Cài đặt thông báo.",
+              loc: "Cài đặt › Ứng dụng › chọn app hệ thống › Thông báo",
               prop: "PreferencesHelper#isImportanceLocked/getNotificationChannel + isUnBlockable" },
             { key: "fix_chat_bubbles", name: "Sửa lỗi Bong bóng chat ẩn Heads-Up", tier: "lsp", sr: false,
-              short: "Ngăn FLAG_BUBBLE ẩn làm mất thông báo thả xuống & icon thanh trạng thái",
-              desc: "Gỡ cờ FLAG_BUBBLE bị ẩn trên OriginOS CN khiến ứng dụng nhắn tin bị mất banner Heads-Up và mất biểu tượng trên thanh trạng thái.",
-              loc: "Hệ thống xử lý thông báo (System Framework)",
+              short: "Khắc phục lỗi trên ROM nội địa khiến ứng dụng nhắn tin có hỗ trợ bong bóng bị ẩn biểu ngữ thả xuống và mất biểu tượng trên thanh trạng thái.",
+              desc: "Gỡ cờ FLAG_BUBBLE ảo khi hệ thống trích xuất thông báo chat để biểu ngữ thả xuống (Heads-Up) và biểu tượng thanh trạng thái hiển thị đầy đủ.",
+              loc: "Tự động áp dụng khi có tin nhắn mới từ ứng dụng chat",
               prop: "BubbleExtractor#process" },
             { key: "headsup_block", name: "Chặn thông báo thả xuống theo app", tier: "lsp", sr: false,
-              short: "Tắt banner Heads-Up cho các app đã chọn",
-              listKey: "headsup_block_pkgs", listHint: "Chọn app muốn ẩn biểu ngữ thả xuống che màn hình (thông báo vẫn nằm gọn trong khay thông báo).",
-              desc: "Chặn banner thông báo thả xuống che màn hình cho từng ứng dụng đã chọn mà không tắt hẳn thông báo.",
-              loc: "Thanh thông báo SystemUI",
+              short: "Ẩn biểu ngữ thông báo trượt từ đỉnh màn hình xuống (Heads-Up) cho riêng các app bạn chọn; tin nhắn vẫn vào khay thông báo bình thường.",
+              listKey: "headsup_block_pkgs", listHint: "Chọn các ứng dụng bạn không muốn hiện biểu ngữ trượt che đỉnh màn hình (hữu ích khi đang xem video hoặc chơi game).",
+              desc: "Từ chối quyết định bật Heads-Up trong VisualInterruptionDecisionProviderImpl đối với các gói ứng dụng đã chọn, không tắt thông báo hoàn toàn.",
+              loc: "Biểu ngữ thông báo đỉnh màn hình (bấm 'Chọn ứng dụng' ngay bên dưới)",
               prop: "VisualInterruptionDecisionProviderImpl#make*HeadsUpDecision" },
             { key: "disable_bg_net_restrict", name: "Gỡ giới hạn mạng nền & ẩn cảnh báo", tier: "lsp", sr: false,
-              short: "Tắt thông báo hạn chế dữ liệu nền & cho app nhận mạng ổn định",
-              desc: "Ẩn thông báo hạn chế dữ liệu nền phiền phức và nới lỏng giới hạn mặc định với app không thuộc danh sách hệ thống.",
-              loc: "Quản lý mạng nền (VivoNetworkPolicyManagerServiceImpl)",
-              prop: "VivoNetworkPolicyManagerServiceImpl#showOrCancelNotify" }
+              short: "Ẩn thông báo cảnh báo 'đang hạn chế dữ liệu nền' gây phiền và cho phép ứng dụng cài ngoài nhận mạng nền ổn định hơn.",
+              desc: "Chặn hiện thông báo hạn chế mạng nền và mở quyền thêm vào danh sách miễn giới hạn dữ liệu mặc định trong VivoNetworkPolicyManagerServiceImpl.",
+              loc: "Quản lý mạng nền hệ thống (áp dụng ngay)",
+              prop: "VivoNetworkPolicyManagerServiceImpl#showOrCancelNotify" },
+            { key: "keep_lockscreen_notif", name: "Giữ thông báo trên màn hình khóa", tier: "lsp", sr: false,
+              short: "Không tự ẩn các thông báo chưa đọc sau khi bạn mở khóa rồi khóa màn hình lại; thông báo giữ nguyên tới khi bạn bấm xem hoặc vuốt xóa.",
+              desc: "Giữ trạng thái hiển thị trên màn hình khóa trong VivoKeyguardNotificationVisibilityProviderImpl và bỏ lọc đã thấy (unseenNotifFilter). Vẫn tôn trọng cài đặt tắt thông báo theo từng app và Không làm phiền.",
+              loc: "Màn hình khóa (áp dụng ngay khi khóa/mở màn hình)",
+              prop: "VivoKeyguardNotificationVisibilityProviderImpl + KeyguardCoordinator$unseenNotifFilter$1" },
+            { key: "flash_notif", name: "Nháy đèn Flash khi có thông báo", tier: "lsp", sr: false,
+              short: "Nháy 2 nhịp đèn Flash sau khi có thông báo đổ chuông/rung từ mọi app. Mặc định chỉ nháy lúc màn hình tắt, tự bỏ qua khi bật Không làm phiền, đang mở Camera hoặc bật đèn pin.",
+              listKey: "flash_notif_pkgs", listHint: "Để trống = nháy Flash cho tất cả ứng dụng người dùng. Hoặc chọn riêng các app quan trọng như Zalo, Messenger, Ngân hàng.",
+              desc: "Hook trực tiếp NotificationAttentionHelper#buzzBeepBlinkLocked chuẩn Android 15 (chỉ kích khi thông báo thật sự phát âm/rung, bỏ qua thông báo im lặng & dịch vụ chạy ngầm), giãn cách tối thiểu 1.5 giây giữa 2 lần nháy.",
+              loc: "Đèn Flash camera sau (áp dụng ngay; mặc định chỉ nháy khi tắt màn hình)",
+              prop: "NotificationAttentionHelper#buzzBeepBlinkLocked + CameraManager#setTorchMode" },
+            { key: "flash_notif_screen_on", name: "Nháy Flash cả khi màn hình đang sáng", tier: "lsp", sr: false,
+              short: "Tùy chọn phụ cho mục Nháy đèn Flash ở trên: bật nếu bạn muốn đèn Flash sau nháy kể cả khi đang mở màn hình dùng máy.",
+              desc: "Mặc định tính năng Nháy đèn Flash chỉ hoạt động khi màn hình đang tắt để đỡ chói và tiết kiệm pin. Bật công tắc này để cho phép nháy ở mọi trạng thái màn hình.",
+              loc: "Chỉ có tác dụng khi đã bật 'Nháy đèn Flash khi có thông báo'",
+              prop: "FlashNotificationHooks (allowScreenOn)" }
           ]
         }
       ]
@@ -687,21 +724,21 @@
           title: "Đảo Origin (Origin Island)",
           items: [
             { key: "island_all_apps", name: "Đảo Origin cho mọi ứng dụng", tier: "lsp", sr: false,
-              short: "Gỡ danh sách trắng SuperX để mọi ứng dụng hiển thị trên Đảo",
-              listKey: "island_allow_pkgs", listHint: "Để trống = cho phép TẤT CẢ ứng dụng lên Đảo Origin. Hoặc chọn riêng các app muốn hiện.",
-              desc: "Gỡ giới hạn danh sách trắng SuperX/Đảo Origin của Vivo để thông báo ứng dụng quốc tế hiện trên Đảo.",
-              loc: "Thanh trạng thái / Đảo Origin (System + SystemUIPlugin)",
-              prop: "VivoSuperXNotificationManager#enforceHasIslandPermission" },
+              short: "Tự đóng gói thông báo Zalo, Messenger, Telegram, ngân hàng... thành viên thuốc Đảo Origin trong 6 giây; vẫn bật nổi rõ khi đang phát YouTube/nhạc rồi tự trả lại Đảo Nhạc.",
+              listKey: "island_allow_pkgs", listHint: "Để trống = áp dụng cho tất cả ứng dụng người dùng đã cài. Hoặc chọn riêng các ứng dụng bạn muốn hiện lên Đảo Origin.",
+              desc: "Gỡ bộ lọc SuperX và tự tạo gói SuperX Island (ưu tiên islandType=1, tự tăng mã newNode để tin nhắn liên tiếp không bị nuốt) mà không ghi đè Đảo gốc của Vivo hay xung đột với Đảo Nhạc.",
+              loc: "Đỉnh màn hình quanh camera trước (áp dụng ngay)",
+              prop: "VivoSuperXNotificationPolicy + PluginNotificationListenerImpl + SuperXCapsuleDataController" },
             { key: "island_music", name: "Đảo Nhạc Origin Player", tier: "lsp", sr: false,
-              short: "Hỗ trợ YouTube, YT Music, Spotify, Zing MP3, NCT, ReVanced...",
-              listKey: "music_island_pkgs", listHint: "Các ứng dụng phát nhạc/video được mở khóa lên Đảo Nhạc & Origin Player.",
-              desc: "Mở khóa thanh điều khiển phát nhạc trên Đảo Origin và widget Origin Player cho các ứng dụng nhạc/video quốc tế.",
-              loc: "Đảo Origin & Widget Trình phát Origin",
-              prop: "com.vivo.musicwidgetmix.utils.d#P/Q + t3.v" },
+              short: "Mở khóa Đảo Nhạc và widget Trình phát Origin cho YouTube, YT Music, Spotify, Zing MP3, NCT, SoundCloud, ReVanced... (chạm danh sách bên dưới để thêm app khác).",
+              listKey: "music_island_pkgs", listHint: "Các ứng dụng phát nhạc/video được mở khóa lên Đảo Nhạc và widget Trình phát Origin (Origin Player).",
+              desc: "Bơm danh sách ứng dụng vào MainApplication, MusicListUtils, utils.d và t3.v trong com.vivo.musicwidgetmix để hiện thanh điều khiển nhạc trên Đảo Origin.",
+              loc: "Đảo Origin khi phát nhạc & Widget Trình phát Origin",
+              prop: "com.vivo.musicwidgetmix.utils.d#P/Q + MusicListUtils + t3.v" },
             { key: "island_spring_os7", name: "Hiệu ứng lò xo Đảo phong cách OS7", tier: "lsp", sr: true,
-              short: "Tinh chỉnh độ đàn hồi & độ nảy khi thu phóng Đảo Origin",
-              desc: "Tăng độ nảy và độ mượt của hoạt ảnh lò xo trên Đảo Origin theo thông số OS7.",
-              loc: "Hoạt ảnh Đảo Origin (SystemUIPlugin)",
+              short: "Tinh chỉnh độ đàn hồi và độ nảy khi mở rộng/thu gọn viên thuốc Đảo Origin mượt và nảy hơn thông số mặc định.",
+              desc: "Điều chỉnh trực tiếp thông số lực cản (damping) và độ cứng (stiffness) của hoạt ảnh lò xo trên thanh Đảo chính và phụ trong IslandAnimConfigsCommon.",
+              loc: "Hoạt ảnh thu phóng Đảo Origin (cần Soft Reboot hoặc khởi động lại SystemUI)",
               prop: "IslandAnimConfigsCommon#updateMainCapsuleSpring" }
           ]
         },
@@ -709,34 +746,34 @@
           title: "Đa nhiệm & Tiện ích giao diện",
           items: [
             { key: "multi_freeform", name: "Mở giới hạn cửa sổ nổi (>2 cửa sổ)", tier: "lsp", sr: false,
-              short: "Mở tối đa 12 cửa sổ nhỏ cùng lúc thay vì bị khóa ở 2",
-              desc: "Nâng giới hạn tối đa từ 2 cửa sổ nổi lên 12 cửa sổ nổi mở đồng thời.",
+              short: "Nâng giới hạn mở đồng thời từ tối đa 2 cửa sổ nhỏ mặc định của OriginOS lên 12 cửa sổ nổi cùng lúc.",
+              desc: "Thay đổi giá trị trả về của VivoFreeformWindowManager#getMaxVivoFreeformNum thành 12 để mở nhiều cửa sổ ứng dụng song song không bị tự thu nhỏ bớt.",
               loc: "Đa nhiệm hoặc Thanh bên thông minh › Cửa sổ nhỏ",
               prop: "VivoFreeformWindowManager#getMaxVivoFreeformNum=12" },
             { key: "multiwindow_force", name: "Ép chia đôi mọi app & giữ khi xoay", tier: "ksu", sr: true,
-              short: "Chia đôi cả app bị chặn mặc định, không thoát khi xoay ngang",
-              desc: "Ép hỗ trợ chia đôi màn hình cho mọi ứng dụng và giữ nguyên trạng thái chia đôi khi xoay ngang.",
+              short: "Cho phép chia đôi màn hình cả những ứng dụng không hỗ trợ mặc định và giữ nguyên trạng thái chia đôi khi xoay ngang máy.",
+              desc: "Bật thuộc tính hệ thống persist.vivo.multiwindow_force và multiwindow_rotatevalid để bỏ kiểm tra không hỗ trợ chia đôi của từng ứng dụng.",
               loc: "Cài đặt › Lối tắt & Trợ năng › Chia đôi màn hình thông minh",
               prop: "persist.vivo.multiwindow_force=true, multiwindow_rotatevalid=true" },
             { key: "multiwindow_anim", name: "Hiệu ứng chuyển cảnh chia đôi", tier: "ksu", sr: true,
-              short: "Bật hoạt ảnh mượt khi đổi vị trí 2 app hoặc kéo toàn màn hình",
-              desc: "Kích hoạt hiệu ứng chuyển cảnh mượt khi hoán đổi cửa sổ chia đôi hoặc kéo sang toàn màn hình.",
+              short: "Mở hoạt ảnh chuyển mượt khi đổi chỗ 2 ứng dụng đang chia đôi hoặc kéo mở rộng ra toàn màn hình.",
+              desc: "Kích hoạt các cờ hiệu ứng chuyển cảnh chia đôi màn hình bị tắt mặc định trên một số dòng máy tầm trung.",
               loc: "Tự động áp dụng khi dùng chế độ chia đôi màn hình",
               prop: "persist.vivo.multiwindow_split_switch_anim=1, splittofull_anim=1" },
             { key: "clipboard_overlay", name: "Khung xem trước Clipboard Android 15", tier: "lsp", sr: true,
-              short: "Hiện thẻ nhỏ góc dưới trái để xem & sửa nhanh văn bản vừa copy",
-              desc: "Bật lại khung xem trước Clipboard gốc của Android 15 thay vì chỉ hiện chữ thông báo nhỏ.",
-              loc: "Góc dưới bên trái màn hình mỗi khi nhấn Sao chép",
+              short: "Hiện khung thẻ nhỏ góc dưới trái mỗi khi bạn nhấn Sao chép để xem trước, chỉnh sửa nhanh hoặc chia sẻ đoạn chữ vừa copy.",
+              desc: "Tắt cơ chế ẩn Clipboard Overlay của Vivo trong ClipboardListener để trả lại khung xem trước gốc của Android 15 thay vì chỉ hiện dòng chữ mờ.",
+              loc: "Tự hiện ở góc dưới trái màn hình mỗi khi nhấn Sao chép",
               prop: "ClipboardListener#shouldSuppressOverlay=false" },
             { key: "wifi_flow_info", name: "Hiện lưu lượng mạng khi dùng Wi-Fi", tier: "lsp", sr: true,
-              short: "Giữ hiển thị lưu lượng/tốc độ mạng cả khi bật Wi-Fi",
-              desc: "Duy trì hiển thị thông tin lưu lượng và tốc độ mạng trên thanh trạng thái khi kết nối Wi-Fi.",
-              loc: "Thanh trạng thái & Trung tâm thông báo (SystemUI)",
+              short: "Giữ hiển thị thông tin tốc độ và lưu lượng mạng trên thanh trạng thái ngay cả khi đang kết nối Wi-Fi.",
+              desc: "Giữ bật mIsNeedShowSpeed và mFlowDataSwitchState trong NetworkFlowController của SystemUI khi có kết nối Wi-Fi.",
+              loc: "Thanh trạng thái & Trung tâm thông báo",
               prop: "NetworkFlowController#setWifiIndicators" },
             { key: "hide_dev_mode", name: "Ẩn thanh đỏ Chế độ nhà phát triển", tier: "lsp", sr: false,
-              short: "Xóa dải cảnh báo màu đỏ trên đỉnh khi bật Gỡ lỗi USB",
-              desc: "Ẩn hoàn toàn thanh cảnh báo đỏ 'Đang ở chế độ nhà phát triển' ở thanh trạng thái.",
-              loc: "Thanh trạng thái đỉnh màn hình (SystemUI)",
+              short: "Xóa hoàn toàn dải cảnh báo màu đỏ 'Đang ở chế độ nhà phát triển' ở đỉnh màn hình mỗi khi bật Gỡ lỗi USB hoặc Tùy chọn nhà phát triển.",
+              desc: "Trả về false cho DevelopModeHoodData#isSupport và checkVisibility trong SystemUI để thanh cảnh báo đỏ không bao giờ xuất hiện.",
+              loc: "Thanh trạng thái đỉnh màn hình (áp dụng ngay)",
               prop: "DevelopModeHoodData#isSupport=false" }
           ]
         }
@@ -746,39 +783,45 @@
       id: "display_bat",
       icon: "sun",
       title: "Màn hình & Pin sạc",
-      brief: "144Hz, Hz từng app, Full AOD, DC Dimming, giới hạn & sạc nhánh",
+      brief: "144Hz, Hz từng app, Full AOD, icon AOD, DC Dimming, sạc nhánh",
       sections: [
         {
           title: "Màn hình, 144Hz & AOD",
           items: [
             { key: "fps_144", name: "Mở trần 144Hz & Gỡ khóa 60FPS game", tier: "ksu", sr: true,
-              short: "Nâng trần phần cứng lên 144Hz và bỏ giới hạn mặc định 60FPS",
-              desc: "Nâng trần phần cứng từ 120Hz lên 144Hz và gỡ giới hạn khung hình mặc định 60FPS của Android 15.",
+              short: "Mở đầy đủ mức 144Hz cho màn hình (máy hỗ trợ 60/90/120/144Hz) và gỡ giới hạn khung hình mặc định 60FPS của Android 15 trong game.",
+              desc: "Đặt trần persist.vivo.phone.fps_max=144, tắt khóa frame mặc định game của Android 15 và đặt ro.surface_flinger.game_default_frame_rate_override=144.",
               loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới màn hình",
               prop: "persist.vivo.phone.fps_max=144, game_default_frame_rate_override=144" },
             { key: "per_app_hz", name: "Tùy chỉnh Hz riêng từng ứng dụng", tier: "ksu", sr: true,
-              short: "Chọn tần số quét độc lập cho từng app trong Cài đặt màn hình",
-              desc: "Mở danh sách tùy chỉnh tốc độ làm mới riêng biệt cho từng ứng dụng.",
-              loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới › Tùy chỉnh từng ứng dụng",
+              short: "Hiện menu chọn riêng tần số quét (60/90/120/144Hz) cho từng ứng dụng cài trên máy trong mục Tốc độ làm mới màn hình.",
+              desc: "Mở khóa ro.vivo.user_refresh_rate_mode=true để OriginOS hiển thị danh sách tùy chỉnh Hz theo từng app.",
+              loc: "Cài đặt › Màn hình & Độ sáng › Tốc độ làm mới › Quản lý tốc độ làm mới cao",
               prop: "ro.vivo.user_refresh_rate_mode=true" },
             { key: "full_aod", name: "AOD toàn cảnh (Full / Integration AOD)", tier: "ksu", sr: true,
-              short: "Mở màn hình luôn bật toàn cảnh liền mạch với hình nền khóa",
-              desc: "Kích hoạt chế độ AOD toàn màn hình liên kết mượt với màn hình khóa.",
+              short: "Mở chế độ Màn hình luôn bật toàn cảnh (hiện mờ cả hình nền khóa liền mạch khi tắt màn hình thay vì chỉ nền đen trống).",
+              desc: "Kích hoạt ro.vivo.keyguard_full_aod.enable=1, persist.vivo.phone.smart_aod=1 và vivo_integration_aod_enable=1.",
               loc: "Cài đặt › Màn hình khóa & Hình nền › Màn hình luôn bật (AOD)",
               prop: "ro.vivo.keyguard_full_aod.enable=1, persist.vivo.phone.smart_aod=1" },
             { key: "aod_music", name: "Điều khiển nhạc trên AOD", tier: "ksu", sr: false,
-              short: "Hiện nút chuyển bài và trình phát nhạc ngay trên màn hình luôn bật",
-              desc: "Bật trình điều khiển phát nhạc trực tiếp trên màn hình AOD.",
+              short: "Hiển thị tên bài hát và nút tạm dừng/chuyển bài ngay trên màn hình luôn bật AOD mà không cần sáng màn hình.",
+              desc: "Bật khóa cài đặt secure aod_show_music_switch=1 của OriginOS.",
               loc: "Cài đặt › Màn hình khóa & Hình nền › Màn hình luôn bật › Trình phát nhạc",
               prop: "settings secure aod_show_music_switch=1" },
+            { key: "aod_notif_all_apps", name: "Hiện icon thông báo mọi app trên AOD", tier: "ksu", sr: false,
+              short: "Mặc định máy chỉ hiện icon của 4 app (Danh bạ, Gmail, SMS, WeChat) trên AOD. Bật mục này để hiện icon của Zalo, Messenger, Telegram, ngân hàng và mọi app bạn chọn.",
+              listKey: "aod_notif_pkgs", listHint: "Để trống = mở icon AOD cho TẤT CẢ ứng dụng người dùng đã cài. Hoặc chọn riêng các app bạn muốn hiện trên màn hình AOD.",
+              desc: "Tự động cập nhật danh sách allow_notification_applist_v3 trong Settings.Secure; khi tắt công tắc sẽ khôi phục đúng 4 ứng dụng mặc định gốc.",
+              loc: "Màn hình luôn bật AOD (áp dụng ngay, 0 MB RAM)",
+              prop: "settings secure allow_notification_applist_v3" },
             { key: "dc_dimming", name: "Full DC Dimming (Chống nhấp nháy)", tier: "ksu", sr: false,
-              short: "Mở làm mờ DC giảm nhấp nháy PWM cho màn AMOLED ở độ sáng thấp",
-              desc: "Kích hoạt công tắc DC Dimming chống mỏi mắt ở độ sáng thấp.",
+              short: "Mở tùy chọn giảm nhấp nháy PWM ở độ sáng thấp cho màn AMOLED giúp đỡ mỏi mắt khi dùng ban đêm.",
+              desc: "Bật persist.sys.dcdiming.en.vivo=1; khi tắt sẽ trả về 0 và tắt trạng thái vivo_dc_dimming_pwm_saved_state.",
               loc: "Cài đặt › Màn hình & Độ sáng › Bảo vệ mắt / Giảm nhấp nháy độ sáng thấp",
               prop: "persist.sys.dcdiming.en.vivo=1" },
             { key: "five_level_zoom", name: "5 mức thu phóng kích thước hiển thị", tier: "ksu", sr: false,
-              short: "Mở rộng từ 3 nấc lên 5 nấc cỡ hiển thị màn hình",
-              desc: "Cho phép chọn 5 mức kích thước hiển thị thay vì chỉ 3 mức mặc định.",
+              short: "Mở rộng thanh chỉnh cỡ hiển thị màn hình từ 3 nấc mặc định lên 5 nấc chi tiết hơn (nhỏ hơn hoặc lớn hơn linh hoạt).",
+              desc: "Kích hoạt thuộc tính persist.vivo.support.five_level_screen_zoom=true.",
               loc: "Cài đặt › Màn hình & Độ sáng › Phông chữ & Kích thước hiển thị",
               prop: "persist.vivo.support.five_level_screen_zoom=true" }
           ]
@@ -787,18 +830,18 @@
           title: "Pin & Sạc thông minh",
           items: [
             { key: "charge_limit", name: "Giới hạn mức sạc pin (80–100%)", tier: "ksu", sr: false,
-              short: "Mở thanh chọn mức dừng sạc 80 / 85 / 90 / 95 / 100%",
-              desc: "Mở tùy chọn giới hạn phần trăm sạc tối đa để bảo vệ tuổi thọ pin.",
+              short: "Mở thanh chọn ngưỡng dừng sạc 80 / 85 / 90 / 95 / 100% trong mục Pin để tự ngắt nạp khi cắm sạc qua đêm, chống chai pin.",
+              desc: "Kích hoạt persist.vivo.charge_capacity_up_limit_support=1 và persist.vivo.battery_charge_limit=1.",
               loc: "Cài đặt › Pin › Tình trạng pin & Sạc › Giới hạn sạc pin",
               prop: "persist.vivo.charge_capacity_up_limit_support=1" },
             { key: "bypass_charge", name: "Sạc nhánh toàn cục (Bypass Charge)", tier: "ksu", sr: false,
-              short: "Cấp nguồn trực tiếp cho máy không qua pin khi cắm sạc dùng nặng",
-              desc: "Kích hoạt tính năng sạc nhánh trực tiếp giúp giảm nhiệt độ pin khi chơi game hoặc dùng nặng.",
+              short: "Mở chế độ cấp nguồn trực tiếp từ củ sạc vào máy không đi qua pin khi chơi game hoặc chạy nặng, giúp máy mát và bền pin hơn.",
+              desc: "Kích hoạt persist.vivo.all_bypass_charge_support=1 để hiện công tắc Sạc nhánh ở cả Thanh bên Game và Cài đặt Pin.",
               loc: "Thanh bên Game › Sạc nhánh · Cài đặt › Pin › Tình trạng pin & Sạc",
               prop: "persist.vivo.all_bypass_charge_support=1" },
             { key: "disable_charge", name: "Ngắt sạc thủ công (Disable Charge)", tier: "ksu", sr: false,
-              short: "Tạm ngắt dòng điện vào pin dù vẫn cắm cáp",
-              desc: "Mở tùy chọn tạm dừng nạp pin trong mục bảo vệ sạc.",
+              short: "Mở nút tạm ngắt dòng điện nạp vào pin dù máy vẫn đang cắm cáp sạc hoặc nối USB máy tính.",
+              desc: "Kích hoạt persist.vivo.disable_charge_support=1 trong phần quản lý sạc pin.",
               loc: "Cài đặt › Pin › Tình trạng pin & Sạc",
               prop: "persist.vivo.disable_charge_support=1" }
           ]
@@ -809,30 +852,30 @@
       id: "media_game",
       icon: "camera",
       title: "Camera, Game & Âm thanh",
-      brief: "Camera ZEISS, Pro RAW, Game Space, Extreme Perf, AirPods",
+      brief: "Camera ZEISS, Pro RAW, Game Space, Phát đa âm thanh, AirPods",
       sections: [
         {
           title: "Camera gốc Vivo",
           items: [
             { key: "camera_zeiss", name: "Mở khóa Camera ZEISS", tier: "lsp", sr: false,
-              short: "Mở màu Tự nhiên ZEISS, watermark ZEISS & viền ảnh",
-              desc: "Bật cấu hình ZEISS (bộ lọc màu ZEISS, hình mờ và viền ảnh ZEISS) ngay trên Camera gốc.",
-              loc: "Ứng dụng Camera gốc › Cài đặt › Hình mờ & Màu ZEISS",
+              short: "Mở bộ lọc màu Tự nhiên ZEISS, watermark logo ZEISS và khung viền ảnh ZEISS ngay trong ứng dụng Camera gốc.",
+              desc: "Hook chính xác các lớp cấu hình FeatureConfig_common, FeatureConfig_MEAT và FeatureConfig_meat_PD2361 của Camera gốc trên máy (mở màu ZEISS, hình mờ và viền ZEISS).",
+              loc: "Camera gốc › bộ lọc màu (ZEISS) & Cài đặt › Hình mờ ZEISS (tắt mở lại Camera để thấy)",
               prop: "FeatureConfig_*#isCameraSignedByZeiss + isSupportZeissColor + WatermarkZEISS" },
             { key: "camera_pro_raw", name: "Mở khóa chụp ảnh RAW / Pro RAW", tier: "lsp", sr: false,
-              short: "Hiện nút lưu ảnh DNG trong chế độ Chuyên nghiệp",
-              desc: "Mở công tắc chụp ảnh RAW / Pro RAW trong chế độ Pro của Camera gốc.",
-              loc: "Ứng dụng Camera gốc › Chuyên nghiệp (Pro) › thanh trên cùng (RAW)",
+              short: "Mở nút chụp ảnh định dạng RAW (.DNG giữ nguyên dữ liệu cảm biến, máy có sẵn phần cứng RAW) trong chế độ Chuyên nghiệp.",
+              desc: "Mở khóa isSupportRawPhoto và isSupportProRawPhoto trong cấu hình Camera gốc để hiển thị tùy chọn lưu ảnh RAW/DNG ở chế độ Pro.",
+              loc: "Camera gốc › Chuyên nghiệp (Pro) › nút RAW trên thanh công cụ trên cùng",
               prop: "FeatureConfig_*#isSupportRawPhoto + isSupportProRawPhoto" },
             { key: "camera_tws_mic", name: "Thu âm micro tai nghe Bluetooth TWS", tier: "ksu", sr: false,
-              short: "Dùng micro tai nghe không dây làm nguồn thu khi quay video",
-              desc: "Cho phép thu âm bằng micro tai nghe Bluetooth TWS trong Camera gốc.",
-              loc: "Ứng dụng Camera gốc › Video › Cài đặt › Ghi âm qua tai nghe Bluetooth",
+              short: "Cho phép chọn micro của tai nghe không dây Bluetooth làm nguồn thu âm khi quay video trong Camera gốc.",
+              desc: "Bật thuộc tính persist.vivo.Lea.tws_recording.enable=true.",
+              loc: "Camera gốc › Video › Cài đặt › Ghi âm qua tai nghe Bluetooth",
               prop: "persist.vivo.Lea.tws_recording.enable=true" },
             { key: "camera_p3", name: "Chụp ảnh dải màu rộng Display P3", tier: "ksu", sr: false,
-              short: "Lưu ảnh với không gian màu rộng P3 thay vì sRGB",
-              desc: "Bật tùy chọn chụp và lưu ảnh dải màu rộng Display P3 trong Camera gốc.",
-              loc: "Ứng dụng Camera gốc › Cài đặt › Lưu ảnh dải màu rộng P3",
+              short: "Mở tùy chọn chụp và lưu ảnh theo không gian màu rộng Display P3 rực rỡ hơn thay vì chỉ sRGB mặc định.",
+              desc: "Bật thuộc tính persist.vivo.camerap3.support=1 cho Camera gốc.",
+              loc: "Camera gốc › Cài đặt › Lưu ảnh dải màu rộng P3",
               prop: "persist.vivo.camerap3.support=1" }
           ]
         },
@@ -840,18 +883,18 @@
           title: "Game Space & Hiệu năng",
           items: [
             { key: "game_touch_pro", name: "Cảm ứng Game chuyên sâu", tier: "ksu", sr: true, gcManaged: true,
-              short: "Thanh chỉnh độ nhạy vuốt, độ bám tay & độ chính xác chạm",
-              desc: "Mở thanh trượt tinh chỉnh cảm ứng chuyên sâu trong Game Space (tự đồng bộ khi cài gamecube_z9).",
-              loc: "Cài đặt › Chế độ siêu trò chơi › Cài đặt điều khiển",
+              short: "Mở thanh tinh chỉnh độ nhạy vuốt, độ bám tay và độ chính xác chạm trong Game Space (tự khóa và đồng bộ nếu bạn cài module gamecube_z9).",
+              desc: "Bật ro.vivo.touch.game_para_adjust=1 để mở mục tinh chỉnh cảm ứng chuyên sâu; tự động nhường quyền điều khiển khi phát hiện module gamecube_z9(CN).",
+              loc: "Cài đặt › Chế độ siêu trò chơi › Cài đặt điều khiển (hoặc Thanh bên Game)",
               prop: "ro.vivo.touch.game_para_adjust=1" },
             { key: "game_pic_stability", name: "Ổn định hình ảnh game (*#*#669#*#*)", tier: "ksu", sr: false, gcManaged: true,
-              short: "Mở trang tắt bộ lọc VSR/VAA/MEMC chống lỗi hình",
-              desc: "Mở công tắc tắt bộ lọc hình ảnh trong game (tự đồng bộ khi cài gamecube_z9).",
-              loc: "Ứng dụng Điện thoại bấm *#*#669#*#*",
+              short: "Mở menu ẩn cho phép tắt các bộ lọc làm nét/bù khung hình VSR, VAA, MEMC khi chơi game (tự khóa và đồng bộ nếu bạn cài gamecube_z9).",
+              desc: "Bật persist.vivo.support.picture_stability_opt=true để truy cập trang tắt hậu kỳ hình ảnh game qua mã quay số *#*#669#*#*.",
+              loc: "Mở ứng dụng Điện thoại và bấm *#*#669#*#*",
               prop: "persist.vivo.support.picture_stability_opt=true" },
             { key: "extreme_perf", name: "Chế độ Hiệu năng cực đại (Extreme Perf)", tier: "ksu", sr: false,
-              short: "Nới lỏng giới hạn FPS game của GameWatch",
-              desc: "Mở công tắc Extreme Performance Mode trong Tùy chọn nhà phát triển.",
+              short: "Mở công tắc Chế độ hiệu năng cực đại trong Tùy chọn nhà phát triển để nới lỏng giới hạn FPS game của GameWatch.",
+              desc: "Kích hoạt thuộc tính persist.vivo.feature.super_performance_support=1.",
               loc: "Cài đặt › Quản lý hệ thống › Tùy chọn nhà phát triển › Chế độ hiệu năng cực đại",
               prop: "persist.vivo.feature.super_performance_support=1" }
           ]
@@ -860,15 +903,26 @@
           title: "Âm thanh & Tai nghe",
           items: [
             { key: "low_latency_audio", name: "Âm thanh độ trễ thấp", tier: "ksu", sr: false,
-              short: "Kích hoạt đường dẫn xử lý âm thanh độ trễ thấp cho game & tai nghe",
-              desc: "Giảm độ trễ âm thanh hệ thống cho tai nghe dây, Bluetooth và trò chơi.",
-              loc: "Tự động áp dụng ở lớp âm thanh hệ thống",
+              short: "Bật đường dẫn xử lý âm thanh độ trễ thấp của Vivo giúp giảm lệch tiếng khi chơi game hoặc dùng tai nghe.",
+              desc: "Đặt persist.vivo.audio.feature.uselowlatency.enable=true ở lớp dịch vụ âm thanh.",
+              loc: "Tự động áp dụng toàn hệ thống cho game và tai nghe",
               prop: "persist.vivo.audio.feature.uselowlatency.enable=true" },
             { key: "airpods_support", name: "Hỗ trợ AirPods gốc trong Bluetooth", tier: "ksu", sr: true,
-              short: "Mở giao diện trạng thái & thiết lập AirPods gốc OriginOS",
-              desc: "Bật hỗ trợ hiển thị và cài đặt tai nghe Apple AirPods trong menu Bluetooth.",
+              short: "Mở giao diện hiển thị mức pin từng bên tai, hộp sạc và các thiết lập nhanh dành riêng cho Apple AirPods ngay trong Bluetooth gốc.",
+              desc: "Kích hoạt thuộc tính ro.vivo.support.airpods=true của OriginOS.",
               loc: "Cài đặt › Bluetooth & Thiết bị › biểu tượng bánh răng cạnh AirPods",
-              prop: "ro.vivo.support.airpods=true" }
+              prop: "ro.vivo.support.airpods=true" },
+            { key: "multi_audio_focus", name: "Phát nhiều âm thanh cùng lúc", tier: "lsp", sr: false,
+              short: "Nghe nhạc YouTube/Spotify vẫn lướt video Facebook/TikTok hoặc chơi game mà nhạc nền không bị tự dừng. Vẫn tự dừng an toàn khi có cuộc gọi, báo thức hoặc chuyển bài trong cùng app.",
+              listKey: "multi_audio_pkgs", listHint: "Để trống = áp dụng cho tất cả ứng dụng. Hoặc chỉ chọn các app nhạc muốn giữ phát nền khi mở ứng dụng khác.",
+              desc: "Chặn mất AudioFocus giữa 2 ứng dụng khác nhau tại FocusRequester và chặn VivoAudioFocusPolicy tự gửi phím tạm dừng (KEYCODE_MEDIA_PAUSE). Chạy trong system_server, 0 tốn pin.",
+              loc: "Hệ thống âm thanh (áp dụng ngay cho ứng dụng phát nhạc & video)",
+              prop: "FocusRequester#handleFocusLossFromGain + VivoAudioFocusPolicy#checkStopForPreMusicApp" },
+            { key: "multi_audio_no_duck", name: "Giữ 100% âm lượng nền (Không giảm âm)", tier: "lsp", sr: false,
+              short: "Tùy chọn phụ cho mục Phát nhiều âm thanh ở trên: ngăn hệ thống tự nhỏ tiếng nhạc nền khi app khác phát âm thanh ngắn (như dẫn đường hoặc thông báo).",
+              desc: "Khi bật cùng Phát nhiều âm thanh cùng lúc, bỏ qua yêu cầu giảm âm tạm thời (AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK) để giữ nguyên 100% âm lượng nhạc đang phát.",
+              loc: "Chỉ có tác dụng khi đã bật 'Phát nhiều âm thanh cùng lúc'",
+              prop: "FocusRequester#handleFocusLossFromGain (skip MAY_DUCK)" }
           ]
         }
       ]
@@ -883,19 +937,19 @@
           title: "Cập nhật hệ thống (OTA)",
           items: [
             { key: "ota_block", name: "Chặn cập nhật OTA Vivo", tier: "both", sr: true,
-              short: "Giả phiên bản .999 & chặn tải ngầm gói cập nhật (thay block_vivo_ota)",
-              desc: "Đẩy số phiên bản incremental lên .999 và chặn AutoDownloadStrategy trong Updater.",
-              loc: "Cài đặt › Cập nhật hệ thống",
+              short: "Đẩy mã phiên bản ROM lên đuôi .999 và chặn ứng dụng Cập nhật tự tải ngầm gói nâng cấp hệ thống (thay thế hoàn toàn module block_vivo_ota).",
+              desc: "Kết hợp resetprop ro.vivo.product.version.incremental thành *.999 và chặn AutoDownloadStrategy trong com.bbk.updater để tránh cập nhật ngoài ý muốn làm mất môi trường root.",
+              loc: "Cài đặt › Cập nhật hệ thống (cần Soft Reboot khi bật/tắt)",
               prop: "ro.vivo.product.version.incremental=*.999 + AutoDownloadStrategy" },
             { key: "ota_block_notifs", name: "Chặn thông báo rác từ Updater", tier: "lsp", sr: false,
-              short: "Ẩn chấm đỏ, nhắc cập nhật, cảnh báo bộ nhớ & thiết bị bất thường",
-              desc: "Chặn toàn bộ hộp thoại và thông báo nhắc cập nhật, thiếu dung lượng hoặc cảnh báo máy root từ com.bbk.updater.",
-              loc: "Ứng dụng Cập nhật hệ thống (com.bbk.updater)",
+              short: "Ẩn chấm đỏ trên Cài đặt, bảng nhắc cập nhật, cảnh báo dung lượng và thông báo thiết bị bất thường do ứng dụng Cập nhật hệ thống gửi ra.",
+              desc: "Chặn NotificationManager#notify, hộp thoại UpdateTipsService và RedNoticeStrategy bên trong tiến trình com.bbk.updater.",
+              loc: "Thanh thông báo & Cài đặt › Cập nhật hệ thống",
               prop: "UpdateTipsService + RedNoticeStrategy + NotificationManager#notify" },
             { key: "block_silent_reboot", name: "Chặn tự khởi động lại ngầm ban đêm", tier: "lsp", sr: false,
-              short: "Chặn Silent/OTA Reboot (vẫn cho phép bạn tự bấm Reboot bình thường)",
-              desc: "Chặn các lệnh khởi động lại ngầm không có xác nhận người dùng từ tiến trình cập nhật.",
-              loc: "Dịch vụ nguồn hệ thống (ShutdownThread#reboot)",
+              short: "Ngăn máy tự khởi động lại ngầm theo lịch OTA ban đêm (tránh mất Temp Root ngoài ý muốn), vẫn cho phép bạn tự bấm Khởi động lại bình thường.",
+              desc: "Lọc các lệnh ShutdownThread#reboot chứa lý do silent/ota/update không phải do người dùng bấm thủ công.",
+              loc: "Dịch vụ nguồn hệ thống (tự bảo vệ ngầm)",
               prop: "ShutdownThread#reboot (filter silent/ota/update)" }
           ]
         },
@@ -903,19 +957,19 @@
           title: "Trình cài đặt gói & Ứng dụng nội địa",
           items: [
             { key: "installer_skip_security", name: "Cài APK tức thì (Bỏ quét bảo mật)", tier: "lsp", sr: false,
-              short: "Bỏ qua quét đám mây, quét virus & chặn VPN/32-bit của Vivo",
-              desc: "Bỏ qua hoàn toàn bước chờ quét đám mây và quét virus khi bấm cài file APK thủ công.",
-              loc: "Trình cài đặt gói gốc (com.android.packageinstaller)",
+              short: "Bỏ qua bước chờ quét đám mây, quét virus và cảnh báo chặn ứng dụng VPN/32-bit của Vivo mỗi khi cài file APK thủ công.",
+              desc: "Trả ngay kết quả sạch cho các lớp kiểm tra đám mây, quét virus và chặn rủi ro trong Trình cài đặt gói gốc để bấm cài được ngay lập tức.",
+              loc: "Trình cài đặt gói gốc khi mở file .apk",
               prop: "N0.n + N0.y + L0.f + P0.f" },
             { key: "installer_skip_local", name: "Bỏ kiểm tra tương thích & phiên bản", tier: "lsp", sr: false,
-              short: "Bỏ chặn tương thích dòng máy/Android và bỏ ép mở bản cũ",
-              desc: "Vô hiệu hóa kiểm tra metadata tương thích Vivo và kiểm tra ghi đè bản đã cài sẵn.",
-              loc: "Trình cài đặt gói gốc (com.android.packageinstaller)",
+              short: "Bỏ cảnh báo 'không tương thích với dòng máy/Android' và bỏ màn hình ép mở bản đã cài sẵn khi cài đè file APK.",
+              desc: "Vô hiệu hóa bước kiểm tra metadata tương thích cục bộ (T0.e#e) và so sánh phiên bản trùng (T0.h1#b) trong com.android.packageinstaller.",
+              loc: "Trình cài đặt gói gốc khi cài file .apk",
               prop: "T0.e#e + T0.h1#b" },
             { key: "domestic_block_prompts", name: "Chặn nhắc nội địa (ADB & AppStore)", tier: "lsp", sr: false,
-              short: "Bỏ đếm ngược 10s cài ADB · Ưu tiên Play Store cho link market://",
-              desc: "Tự động chấp thuận cài qua ADB không cần chờ đếm ngược; ngăn Vivo ép chuyển liên kết tải app sang Vivo AppStore.",
-              loc: "Hệ thống cài đặt & điều hướng liên kết (System Framework)",
+              short: "Tự đồng ý ngay không phải chờ đếm ngược 10 giây khi cài ứng dụng qua USB/ADB, và mở thẳng Google Play thay vì bị ép sang Vivo AppStore.",
+              desc: "Bỏ xác minh cài ADB, tự ẩn hộp thoại VivoAdbInstallWarningDialog và ngăn VivoPmsImpl chuyển hướng liên kết market:// sang cửa hàng nội địa.",
+              loc: "Khi cài app qua máy tính (ADB) hoặc bấm link tải ứng dụng",
               prop: "VivoPmsImpl#isNeedVerifyAdbInstall + setDetailPackageForResolveIntent + AdbDialog" }
           ]
         },
@@ -923,14 +977,14 @@
           title: "Tiện ích hệ thống",
           items: [
             { key: "app_share", name: "Chia sẻ riêng 1 ứng dụng (App Share)", tier: "ksu", sr: false,
-              short: "Chiếu/ghi riêng cửa sổ 1 app duy nhất, tự ẩn thông báo riêng tư",
-              desc: "Kích hoạt chế độ chỉ ghi hình hoặc phản chiếu duy nhất 1 ứng dụng đã chọn.",
-              loc: "Trung tâm điều khiển › Chiếu / Ghi màn hình · Cài đặt › Kết nối khác",
+              short: "Cho phép chỉ quay màn hình hoặc chiếu riêng cửa sổ 1 ứng dụng duy nhất, tự động ẩn tin nhắn và thông báo riêng tư của app khác.",
+              desc: "Kích hoạt thuộc tính persist.vivo.support.appshare=1 của OriginOS.",
+              loc: "Trung tâm điều khiển › Ghi / Chiếu màn hình · Cài đặt › Kết nối khác",
               prop: "persist.vivo.support.appshare=1" },
             { key: "circle_to_search", name: "Khoanh tròn để tìm kiếm (Circle to Search)", tier: "both", sr: true,
-              short: "Cử chỉ trợ lý gọi Google CTS (tự mở nền Google App)",
-              desc: "Kết nối ContextualSearch Android 15 và cử chỉ trợ lý UpSlide sang Google App (tự động gỡ hạn chế nền cho Google App khi bật).",
-              loc: "Cử chỉ góc dưới / thanh điều hướng (cần cài Google App)",
+              short: "Gán cử chỉ giữ thanh điều hướng/góc dưới sang Khoanh tròn để tìm kiếm của Google (tự mở quyền chạy nền cho Google App đang cài trên máy).",
+              desc: "Kết nối ContextualSearchManagerService của Android 15 cùng cử chỉ trợ lý UpSlide sang Google App, đồng thời mở RUN_ANY_IN_BACKGROUND để không bị trễ.",
+              loc: "Giữ thanh điều hướng dưới cùng hoặc vuốt góc dưới (yêu cầu đã cài Google App)",
               prop: "ContextualSearchManagerService + AssistantTouchConsumer + appops Google" }
           ]
         }
@@ -940,20 +994,20 @@
       id: "security",
       icon: "shield",
       title: "Bảo mật & Riêng tư",
-      brief: "StrongAuth 30 ngày, FLAG_SECURE, chặn theo dõi Vivo, Launcher",
+      brief: "StrongAuth 30 ngày, bỏ chặn chụp màn hình, chặn theo dõi Vivo, Launcher",
       sections: [
         {
           title: "Bảo mật & Màn hình khóa",
           items: [
             { key: "strongauth_72h", name: "Kéo dài hạn nhập mật khẩu lên 30 ngày", tier: "lsp", sr: false,
-              short: "Không bị bắt nhập lại mã PIN/mật khẩu mỗi 24–72 giờ",
-              desc: "Gia hạn chu kỳ yêu cầu xác thực mật khẩu sinh trắc học từ 24–72 giờ lên 30 ngày.",
-              loc: "Màn hình khóa vân tay / khuôn mặt",
+              short: "Kéo dài thời hạn bắt nhập lại mã PIN/mật khẩu màn hình khóa từ 24–72 giờ mặc định lên 30 ngày để mở khóa vân tay/khuôn mặt thoải mái hơn.",
+              desc: "Ghi đè các hàm thời hạn xác thực mạnh trong VivoLockSettingsStrongAuthImpl thành 30 ngày.",
+              loc: "Màn hình khóa vân tay & khuôn mặt (áp dụng ngay)",
               prop: "VivoLockSettingsStrongAuthImpl#getBBK*Timeout = 30d" },
             { key: "disable_flag_secure", name: "Gỡ chặn chụp & quay màn hình", tier: "lsp", sr: false,
-              short: "Bỏ FLAG_SECURE & ẩn phát hiện quay màn hình Android 15",
-              desc: "Cho phép chụp/quay màn hình trong ứng dụng chặn và ngăn ứng dụng phát hiện trạng thái quay màn hình.",
-              loc: "Toàn hệ thống (WindowState + ScreenRecordingCallbackController)",
+              short: "Cho phép chụp ảnh hoặc quay video màn hình trong ứng dụng ngân hàng, tab ẩn danh bị chặn đen màn hình và ẩn cảnh báo phát hiện quay màn hình của Android 15.",
+              desc: "Bỏ cờ bảo mật cửa sổ WindowState#isSecureLocked và vô hiệu hóa callback phát hiện quay màn hình (ScreenRecordingCallbackController) trên Android 15.",
+              loc: "Áp dụng toàn hệ thống cho mọi ứng dụng (có hiệu lực ngay)",
               prop: "WindowState#isSecureLocked=false + ScreenRecordingCallbackController" }
           ]
         },
@@ -961,13 +1015,13 @@
           title: "Quyền riêng tư & Tùy biến sâu",
           items: [
             { key: "vivo_privacy_control", name: "Chặn dịch vụ theo dõi & rác Vivo", tier: "ksu", sr: false,
-              short: "Tắt an toàn LogSystem, DeviceReg, AntiPhoneFraud (có hoàn tác)",
-              desc: "Vô hiệu hóa các dịch vụ thu thập nhật ký và chống lừa đảo nội địa qua pm disable. Tắt công tắc này sẽ bật lại nguyên gốc.",
-              loc: "Chạy ngay ở lớp quản lý gói (0 MB RAM)",
+              short: "Tắt an toàn 3 dịch vụ thu thập nhật ký & quét chống lừa đảo nội địa có trên máy (LogSystem, DeviceReg, AntiPhoneFraud). Tắt công tắc này sẽ bật lại nguyên gốc.",
+              desc: "Dùng pm disable-user cho com.bbk.iqoo.logsystem, com.vivo.devicereg (và com.bbk.iqoo.feedback nếu có) cùng dịch vụ AntiPhoneFraudService của iManager; hoàn tác 100% khi tắt.",
+              loc: "Áp dụng ngay ở lớp quản lý gói (0 MB RAM, tự khôi phục khi tắt)",
               prop: "logsystem, devicereg, safecenter/.antiphonefraud.AntiPhoneFraudService" },
             { key: "unlock_third_launcher", name: "Mở khóa Launcher bên thứ 3", tier: "lsp", sr: false,
-              short: "Chặn Vivo tự ép quay về Launcher gốc",
-              desc: "Ngăn VivoPmsImpl tự đặt lại màn hình chính về com.bbk.launcher2 khi dùng Lawnchair / Nova.",
+              short: "Ngăn hệ thống tự ép quay về Màn hình chính gốc của Vivo khi bạn dùng Launcher ngoài (như Lawnchair, Nova, Smart Launcher).",
+              desc: "Chặn phương thức VivoPmsImpl#goBackBbkHome tự đặt lại trình khởi chạy mặc định về com.bbk.launcher2.",
               loc: "Cài đặt › Ứng dụng › Ứng dụng mặc định › Ứng dụng màn hình chính",
               prop: "VivoPmsImpl#goBackBbkHome" }
           ]
@@ -1126,7 +1180,7 @@
     ALL_ITEMS.forEach((i) => { if (state[i.key] === "1") totalOn++; });
     document.getElementById("countBadge").textContent = totalOn + "/" + ALL_ITEMS.length + " đang bật";
     document.getElementById("subInfo").textContent =
-      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.0.0";
+      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.1.0";
 
     const dot = document.getElementById("statusDot");
     const sTitle = document.getElementById("statusTitle");
@@ -1141,7 +1195,7 @@
     } else if (!compLspActive) {
       dot.className = "dot warn";
       sTitle.textContent = "Chờ kích hoạt trong LSPosed";
-      sMeta.textContent = "Bật Companion (8 phạm vi đề xuất, không tích GMS) rồi Soft Reboot";
+      sMeta.textContent = "Bật Companion (8 phạm vi đề xuất) rồi Soft Reboot";
       btnInst.style.display = "none";
     } else {
       dot.className = "dot";
@@ -1186,6 +1240,14 @@
       const card = document.createElement("div");
       card.className = "card";
       sec.items.forEach((item) => card.appendChild(buildFeatureRow(item)));
+      if (sec.id === "fcm_hb") {
+        const fcmBtn = document.createElement("button");
+        fcmBtn.className = "act-row primary";
+        fcmBtn.disabled = busy;
+        fcmBtn.innerHTML = '<span>Kiểm tra &amp; Kích nhịp tim FCM</span><span class="act-hint">Chẩn đoán kết nối ›</span>';
+        fcmBtn.addEventListener("click", openFcmDiag);
+        card.appendChild(fcmBtn);
+      }
       wrap.appendChild(card);
     });
   }
@@ -1435,6 +1497,7 @@
   document.getElementById("pickerSave").addEventListener("click", async () => {
     if (!pickerState) return;
     const lk = pickerState.item.listKey;
+    const sz = pickerState.selected.size;
     const csv = Array.from(pickerState.selected).join(",");
     setBusy(true);
     try {
@@ -1442,7 +1505,7 @@
       lists[lk] = csv;
       closePicker();
       renderAll();
-      showToast("Đã lưu danh sách (" + pickerState.selected.size + " app)");
+      showToast("Đã lưu danh sách (" + sz + " app)");
     } catch (e) {
       showToast("Lỗi lưu danh sách: " + e.message);
     } finally {
@@ -1462,7 +1525,24 @@
     }
   });
 
+  let resetArmTimer = null;
+  let resetArmed = false;
   document.getElementById("btnReset").addEventListener("click", async () => {
+    const btn = document.getElementById("btnReset");
+    const spanTitle = btn.querySelector("span");
+    if (!resetArmed) {
+      resetArmed = true;
+      spanTitle.textContent = "Bấm lần nữa để xác nhận tắt hết";
+      clearTimeout(resetArmTimer);
+      resetArmTimer = setTimeout(() => {
+        resetArmed = false;
+        spanTitle.textContent = "Tắt toàn bộ về mặc định gốc";
+      }, 4000);
+      return;
+    }
+    clearTimeout(resetArmTimer);
+    resetArmed = false;
+    spanTitle.textContent = "Tắt toàn bộ về mặc định gốc";
     setBusy(true);
     try {
       await execRoot("sh " + CTL + " reset");
@@ -1470,6 +1550,105 @@
       showToast("Đã tắt toàn bộ về mặc định gốc");
     } catch (e) {
       showToast("Lỗi: " + e.message);
+      setBusy(false);
+    }
+  });
+
+  function parseKvLines(raw) {
+    const map = {};
+    (raw || "").split(/\r?\n/).forEach((line) => {
+      const idx = line.indexOf("=");
+      if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    });
+    return map;
+  }
+
+  function renderFcmSheet(raw, kickSummary) {
+    const kv = parseKvLines(raw);
+    document.getElementById("infoTitle").textContent = "Chẩn đoán & Kích nhịp tim FCM";
+    const body = document.getElementById("infoBody");
+    body.innerHTML = "";
+    const addBlock = (lbl, val, isCode) => {
+      const d = document.createElement("div");
+      d.className = "detail-block";
+      const l = document.createElement("div");
+      l.className = "detail-lbl";
+      l.textContent = lbl;
+      const v = document.createElement("div");
+      v.className = isCode ? "detail-code" : "detail-val";
+      v.textContent = val;
+      d.appendChild(l);
+      d.appendChild(v);
+      body.appendChild(d);
+    };
+    const conn = kv.FCM_CONNECTED || "disconnected";
+    const isUp = conn.indexOf("connected=") === 0;
+    addBlock("Trạng thái kết nối Google FCM", isUp ? ("Đang kết nối · " + conn.slice(10)) : "Chưa kết nối / đang ngủ", true);
+    addBlock("Nhịp tim hiện tại (Heartbeat)", kv.FCM_HEARTBEAT || "Không rõ", true);
+    const sCnt = parseInt(kv.FCM_STOPPED_COUNT || "0", 10) || 0;
+    addBlock("Ứng dụng chat đang bị dừng cứng (stopped=true)", sCnt > 0 ? (sCnt + " app: " + (kv.FCM_STOPPED_PKGS || "")) : "0 app (tất cả sẵn sàng nhận push)", false);
+    if (kickSummary) {
+      addBlock("Kết quả kích vừa chạy", kickSummary, true);
+    }
+    const btnWrap = document.createElement("div");
+    btnWrap.style.marginTop = "14px";
+    btnWrap.style.display = "flex";
+    btnWrap.style.gap = "10px";
+    const btnKick = document.createElement("button");
+    btnKick.className = "btn-pill primary";
+    btnKick.textContent = "Kích nhịp tim & Mở dừng app";
+    btnKick.addEventListener("click", async () => {
+      btnKick.disabled = true;
+      btnKick.textContent = "Đang kích...";
+      try {
+        const out = await execRoot("sh " + CTL + " fcm_kick");
+        const firstLine = (out.split(/\r?\n/)[0] || "").trim();
+        renderFcmSheet(out, firstLine);
+        showToast("Đã kích nhịp tim FCM");
+      } catch (e) {
+        showToast("Lỗi kích FCM: " + e.message);
+        btnKick.disabled = false;
+        btnKick.textContent = "Kích nhịp tim & Mở dừng app";
+      }
+    });
+    btnWrap.appendChild(btnKick);
+    body.appendChild(btnWrap);
+    document.getElementById("infoSheet").classList.add("show");
+  }
+
+  async function openFcmDiag() {
+    setBusy(true);
+    try {
+      const out = await execRoot("sh " + CTL + " fcm_diag");
+      renderFcmSheet(out, "");
+    } catch (e) {
+      showToast("Lỗi kiểm tra FCM: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  document.getElementById("btnBackup").addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      await execRoot("sh " + CTL + " backup");
+      showToast("Đã sao lưu vào Download/OriginOS5_Hidden_Features_backup.conf");
+    } catch (e) {
+      showToast("Lỗi sao lưu: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  document.getElementById("btnRestore").addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      const out = await execRoot("sh " + CTL + " restore");
+      await refreshStatus(true);
+      const m = out.match(/OK:restored=(\d+)/);
+      showToast("Đã khôi phục cấu hình (" + (m ? m[1] : "xong") + " mục)");
+    } catch (e) {
+      showToast("Lỗi khôi phục: " + e.message);
       setBusy(false);
     }
   });
