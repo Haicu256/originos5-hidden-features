@@ -75,6 +75,74 @@ public final class IslandAllAppsHooks {
 
     private IslandAllAppsHooks() {}
 
+    static void setPluginContext(Context ctx) {
+        if (ctx != null && sPluginCtx == null) {
+            sPluginCtx = ctx;
+        }
+    }
+
+    static boolean isMediaNotificationPublic(String pkg, Notification notif) {
+        if (pkg == null || notif == null) return false;
+        Bundle extras = notif.extras != null ? notif.extras : Bundle.EMPTY;
+        return isMediaNotification(pkg, notif, extras);
+    }
+
+    static boolean isCallOrAlarmOrFsi(StatusBarNotification sbn) {
+        if (sbn == null) return false;
+        Notification notif = sbn.getNotification();
+        if (notif == null) return false;
+        if (notif.fullScreenIntent != null) return true;
+        if (Notification.CATEGORY_CALL.equals(notif.category)) return true;
+        if (Notification.CATEGORY_ALARM.equals(notif.category)) return true;
+        Bundle extras = notif.extras;
+        if (extras != null) {
+            String tmpl = extras.getString(Notification.EXTRA_TEMPLATE);
+            if (tmpl != null && tmpl.toLowerCase(Locale.ROOT).contains("callstyle")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Pure, race-free predicate for Island-only Heads-Up suppression:
+     * Returns true ONLY when this notification is eligible to display on Origin Island
+     * (either native Vivo SuperX Island or synthesized by island_all_apps) AND is not
+     * an incoming call, alarm, or full-screen intent.
+     * Caller (SystemUiHooks#shouldSuppressHeadsUp) checks headsup_block + headsup_mode.
+     */
+    static boolean shouldSuppressBannerForIsland(StatusBarNotification sbn) {
+        if (sbn == null) return false;
+        Notification notif = sbn.getNotification();
+        if (notif == null) return false;
+        if (isCallOrAlarmOrFsi(sbn)) return false;
+
+        Bundle extras = notif.extras != null ? notif.extras : Bundle.EMPTY;
+        String key = sbn.getKey();
+
+        // 1. Native Vivo SuperX Island or already-synthesized Island notification
+        if (extras.containsKey(KEY_SUPERX_ISLAND) || (key != null && sSyntheticKeys.contains(key))) {
+            return true;
+        }
+
+        // 2. Race-free prediction when checkHeadsUp fires before onPluginNotificationPosted
+        if (!ConfigStore.isEnabled("island_all_apps", false)) return false;
+        String pkg = sbn.getPackageName();
+        if (pkg == null || pkg.isEmpty()) return false;
+        if (isMediaNotification(pkg, notif, extras)) return false;
+        if (EXCLUDED_PKGS.contains(pkg) || pkg.startsWith("com.qualcomm.")) return false;
+        if ((notif.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return false;
+        if ((notif.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0) return false;
+        if ((notif.flags & Notification.FLAG_ONGOING_EVENT) != 0) return false;
+
+        Context ctx = resolveContext(sPluginCl);
+        if (!isPackageTargeted(ctx, pkg)) return false;
+
+        CharSequence titleCs = extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence textCs = extras.getCharSequence(Notification.EXTRA_TEXT);
+        String title = titleCs != null ? titleCs.toString().trim() : "";
+        String text = textCs != null ? textCs.toString().trim() : "";
+        return !title.isEmpty() || !text.isEmpty();
+    }
+
     public static int hookListenerClass(Class<?> listenerCls) {
         if (listenerCls == null || !sHookedListenerClasses.add(listenerCls)) return 0;
         sPluginCl = listenerCls.getClassLoader();

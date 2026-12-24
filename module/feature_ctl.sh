@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# OriginOS 5 Hidden Features Unlock — Single-source-of-truth controller (v3.1.0 Hybrid)
-# 60 toggles across 6 native categories + 9 per-app lists (all default OFF, 0% GMS hook) + Backup/Restore + FCM Diag/Kick.
+# OriginOS 5 Hidden Features Unlock — Single-source-of-truth controller (v3.2.0 Hybrid)
+# 72 toggles across 10 native categories + 12 per-app lists + 13 options (all toggles default OFF, 0% GMS hook) + 5-lang i18n + Backup/Restore + FCM Diag/Kick.
 # Auto-defers game_touch_pro & game_pic_stability to gamecube_z9_cn.
 
 MODDIR="${0%/*}"
@@ -9,12 +9,14 @@ SYS_CONF="${O5_SYS_CONF_FILE:-/data/system/o5hf.conf}"
 BACKUP_FILE="${O5_BACKUP_FILE:-/sdcard/Download/OriginOS5_Hidden_Features_backup.conf}"
 GC_MOD_DIR="${O5_GC_MOD_DIR:-/data/adb/modules/gamecube_z9_cn}"
 GC_CONF_FILE="${O5_GC_CONF_FILE:-/data/adb/gamecube_z9.conf}"
+CMS_DIR="${O5_CMS_DIR:-/sys/class/cms_class}"
 COMPANION_PKG="com.haicu256.originos5.companion"
 COMPANION_APK="$MODDIR/apk/OriginOS5Companion.apk"
 
-ALL_KEYS="charge_limit bypass_charge disable_charge fps_144 per_app_hz full_aod aod_music aod_notif_all_apps dc_dimming five_level_zoom game_touch_pro game_pic_stability camera_tws_mic camera_p3 camera_zeiss camera_pro_raw low_latency_audio airpods_support multi_audio_focus multi_audio_no_duck island_all_apps island_music island_spring_os7 multi_freeform clipboard_overlay wifi_flow_info fcm_fix fcm_force_stop_wake fcm_keep_notif fcm_low_battery_standby fcm_gms_heartbeat fcm_block_vivo_gms_intercept notif_unfreeze_socket disable_sleep_standby recents_stealth universal_badge sys_notif_unlock fix_chat_bubbles disable_bg_net_restrict headsup_block keep_lockscreen_notif flash_notif flash_notif_screen_on ota_block ota_block_notifs installer_skip_security installer_skip_local domestic_block_prompts hide_dev_mode disable_flag_secure block_silent_reboot strongauth_72h multiwindow_force multiwindow_anim app_share extreme_perf circle_to_search vivo_privacy_control unlock_third_launcher unlock_cn_gms"
+ALL_KEYS="charge_limit bypass_charge disable_charge auto_bypass_charge fps_144 per_app_hz full_aod aod_music aod_notif_all_apps dc_dimming five_level_zoom disable_hdr_boost game_touch_pro game_pic_stability camera_tws_mic camera_p3 camera_zeiss camera_pro_raw low_latency_audio airpods_support multi_audio_focus multi_audio_no_duck island_all_apps island_music island_spring_os7 multi_freeform multi_freeform_mini_grid force_freeform_all status_bar_double_tap ai_button_custom clipboard_overlay wifi_flow_info fcm_fix fcm_force_stop_wake fcm_keep_notif fcm_low_battery_standby fcm_gms_heartbeat fcm_block_vivo_gms_intercept notif_unfreeze_socket disable_sleep_standby recents_stealth bg_app_retention aosp_cached_freezer keep_accessibility compact_call_banner universal_badge sys_notif_unlock fix_chat_bubbles disable_bg_net_restrict headsup_block keep_lockscreen_notif flash_notif flash_notif_screen_on ota_block ota_block_notifs installer_clean_aosp installer_skip_security installer_skip_local domestic_block_prompts hide_dev_mode disable_flag_secure block_silent_reboot strongauth_72h random_pin_pad multiwindow_force multiwindow_anim app_share extreme_perf circle_to_search vivo_privacy_control unlock_third_launcher unlock_cn_gms"
 RO_KEYS="fps_144 per_app_hz full_aod game_touch_pro airpods_support ota_block"
-LIST_KEYS="music_island_pkgs island_allow_pkgs fcm_allow_pkgs notif_socket_pkgs aod_notif_pkgs recents_stealth_pkgs headsup_block_pkgs multi_audio_pkgs flash_notif_pkgs"
+LIST_KEYS="music_island_pkgs island_allow_pkgs fcm_allow_pkgs notif_socket_pkgs aod_notif_pkgs recents_stealth_pkgs bg_retention_pkgs freezer_exempt_pkgs keep_a11y_pkgs headsup_block_pkgs multi_audio_pkgs flash_notif_pkgs"
+OPT_KEYS="ui_lang sb_dt_left_action sb_dt_right_action sb_dt_left_pkg sb_dt_right_pkg ai_btn_action ai_btn_pkg bypass_target_pct bypass_resume_delta bypass_cutoff_mode pin_shuffle_wrong pin_auto_shuffle_ms headsup_mode"
 DEFAULT_MUSIC_LIST="com.google.android.youtube,com.google.android.apps.youtube.music,app.revanced.android.youtube,app.rvx.android.youtube,app.revanced.android.apps.youtube.music,app.morphe.android.youtube,app.morphe.android.apps.youtube.music,com.spotify.music,com.apple.android.music,com.soundcloud.android,com.zing.mp3,com.nct.mp3,ht.nct,com.miui.player,com.maxmpz.audioplayer,org.videolan.vlc"
 DEFAULT_AOD_NOTIF_BASE="com.android.contacts;com.android.gm;com.android.mms;com.tencent.mm;"
 DEFAULT_CHAT_CHECK_PKGS="com.zing.zalo com.facebook.orca com.facebook.katana org.telegram.messenger com.whatsapp com.discord com.google.android.gm"
@@ -89,6 +91,63 @@ default_list_of() {
   esac
 }
 
+default_opt_of() {
+  case "$1" in
+    ui_lang) echo "auto" ;;
+    sb_dt_left_action) echo "sleep" ;;
+    sb_dt_right_action) echo "screenshot" ;;
+    ai_btn_action) echo "notif_history" ;;
+    bypass_target_pct) echo "85" ;;
+    bypass_resume_delta) echo "3" ;;
+    bypass_cutoff_mode) echo "direct_drive" ;;
+    pin_shuffle_wrong) echo "0" ;;
+    pin_auto_shuffle_ms) echo "0" ;;
+    headsup_mode) echo "island_only" ;;
+    *) echo "" ;;
+  esac
+}
+
+is_valid_opt_key() {
+  for _ok in $OPT_KEYS; do
+    [ "$_ok" = "$1" ] && return 0
+  done
+  return 1
+}
+
+validate_opt_val() {
+  _vok="$1"
+  _vov="$2"
+  case "$_vok" in
+    ui_lang)
+      case "$_vov" in auto|vi|en|ru|zh|zh-TW) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    sb_dt_left_action|sb_dt_right_action)
+      case "$_vov" in sleep|screenshot|screen_record|flashlight|launch_app|none) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    ai_btn_action)
+      case "$_vov" in notif_history|settings|wifi|bluetooth|apps|dev_options|battery|custom_app) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    bypass_target_pct)
+      case "$_vov" in *[!0-9]*|'') return 1 ;; esac
+      [ "$_vov" -ge 20 ] && [ "$_vov" -le 100 ] && { echo "$_vov"; return 0; }
+      return 1 ;;
+    bypass_resume_delta)
+      case "$_vov" in *[!0-9]*|'') return 1 ;; esac
+      [ "$_vov" -ge 1 ] && [ "$_vov" -le 10 ] && { echo "$_vov"; return 0; }
+      return 1 ;;
+    bypass_cutoff_mode)
+      case "$_vov" in direct_drive|input_suspend) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    pin_shuffle_wrong)
+      case "$_vov" in 0|1) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    pin_auto_shuffle_ms)
+      case "$_vov" in 0|1000|1500|2000|2500|3000) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    headsup_mode)
+      case "$_vov" in island_only|per_app|both) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    sb_dt_left_pkg|sb_dt_right_pkg|ai_btn_pkg)
+      printf '%s' "$_vov" | tr -cd 'a-zA-Z0-9._/$:-'
+      echo ""
+      return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 legacy_parent_of() {
   case "$1" in
     disable_charge) echo "bypass_charge" ;;
@@ -116,6 +175,9 @@ ensure_conf() {
     done
     for _lk in $LIST_KEYS; do
       echo "list_${_lk}=$(default_list_of "$_lk")" >> "$CONF"
+    done
+    for _ok in $OPT_KEYS; do
+      echo "opt_${_ok}=$(default_opt_of "$_ok")" >> "$CONF"
     done
   else
     _existing="
@@ -149,9 +211,32 @@ list_${_lk}
           ;;
       esac
     done
-    if [ "$_migrated" = "1" ] || grep -Eq '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard|status_bar_lunar|fcm_gms_direct_hook)=' "$CONF" 2>/dev/null; then
+    for _ok in $OPT_KEYS; do
+      case "$_existing" in
+        *"
+opt_${_ok}
+"*) ;;
+        *)
+          echo "opt_${_ok}=$(default_opt_of "$_ok")" >> "$CONF"
+          ;;
+      esac
+    done
+    # Migrate legacy island_only_no_banner=1 into unified headsup_block + opt_headsup_mode
+    _leg_iob=$(grep '^island_only_no_banner=' "$CONF" 2>/dev/null | tail -n 1 | cut -d= -f2)
+    if [ "$_leg_iob" = "1" ]; then
+      _cur_hb=$(grep '^headsup_block=' "$CONF" 2>/dev/null | tail -n 1 | cut -d= -f2)
+      _mig_hm="island_only"
+      [ "$_cur_hb" = "1" ] && _mig_hm="both"
+      _htmp="${CONF}.hmig.$$"
+      grep -Ev '^(headsup_block|opt_headsup_mode|island_only_no_banner)=' "$CONF" 2>/dev/null > "$_htmp" || true
+      echo "headsup_block=1" >> "$_htmp"
+      echo "opt_headsup_mode=${_mig_hm}" >> "$_htmp"
+      mv "$_htmp" "$CONF"
+      _migrated=1
+    fi
+    if [ "$_migrated" = "1" ] || grep -Eq '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard|status_bar_lunar|fcm_gms_direct_hook|island_only_no_banner)=' "$CONF" 2>/dev/null; then
       _mtmp="${CONF}.mig.$$"
-      grep -Ev '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard|status_bar_lunar|fcm_gms_direct_hook)=' "$CONF" 2>/dev/null > "$_mtmp" || true
+      grep -Ev '^(refresh_144_custom|game_pro|camera_pro|multiwindow_pro|app_share_extreme|usb_wet_guard|status_bar_lunar|fcm_gms_direct_hook|island_only_no_banner)=' "$CONF" 2>/dev/null > "$_mtmp" || true
       mv "$_mtmp" "$CONF"
     fi
   fi
@@ -197,6 +282,27 @@ get_conf() {
 get_list() {
   load_conf_cache
   eval "printf '%s\n' \"\${_CFG_list_${1}:-}\""
+}
+
+get_opt() {
+  load_conf_cache
+  eval "_ov=\"\${_CFG_opt_${1}:-}\""
+  if [ -n "$_ov" ]; then
+    printf '%s\n' "$_ov"
+  else
+    default_opt_of "$1"
+  fi
+}
+
+set_opt_conf() {
+  _sok="$1"
+  _sov="$2"
+  load_conf_cache
+  eval "_CFG_opt_${_sok}=\"\$_sov\""
+  _tmp="${CONF}.tmp.$$"
+  grep -v "^opt_${_sok}=" "$CONF" 2>/dev/null > "$_tmp" || true
+  echo "opt_${_sok}=${_sov}" >> "$_tmp"
+  mv "$_tmp" "$CONF"
 }
 
 set_conf() {
@@ -245,6 +351,11 @@ sync_companion_conf() {
     else
       _blob="${_blob};${_ck}=${_cv}"
     fi
+  done
+  for _cok in $OPT_KEYS; do
+    _cov=$(get_opt "$_cok")
+    [ -z "$_cov" ] && _cov="-"
+    _blob="${_blob};opt_${_cok}=${_cov}"
   done
   run_settings put global o5hf_cfg_v3 "$_blob"
   for _clk in $LIST_KEYS; do
@@ -354,6 +465,27 @@ apply_aod_notif_all_apps() {
     run_settings put secure allow_notification_applist_v3 "$_alist"
   else
     run_settings put secure allow_notification_applist_v3 "$DEFAULT_AOD_NOTIF_BASE"
+  fi
+}
+
+_IS_BULK_APPLY=0
+
+apply_auto_bypass_charge() {
+  _bv="$1"
+  if [ "$_bv" = "1" ]; then
+    for _bn in "$CMS_DIR/disable_charge" "$CMS_DIR/keep_chg_soc"; do
+      if [ -e "$_bn" ]; then
+        chown 1000:1000 "$_bn" 2>/dev/null || true
+        chmod 0664 "$_bn" 2>/dev/null || true
+      fi
+    done
+  elif [ "$_IS_BULK_APPLY" != "1" ]; then
+    if [ "$(get_conf bypass_charge)" != "1" ]; then
+      [ -w "$CMS_DIR/disable_charge" ] && printf '0' > "$CMS_DIR/disable_charge" 2>/dev/null || true
+    fi
+    if [ "$(get_conf charge_limit)" != "1" ]; then
+      [ -w "$CMS_DIR/keep_chg_soc" ] && printf '100' > "$CMS_DIR/keep_chg_soc" 2>/dev/null || true
+    fi
   fi
 }
 
@@ -491,8 +623,14 @@ apply_one() {
     bypass_charge)
       if [ "$val" = "1" ]; then
         run_setprop persist.vivo.all_bypass_charge_support 1
+        if [ -e "$CMS_DIR/disable_charge" ]; then
+          chown 1000:1000 "$CMS_DIR/disable_charge" 2>/dev/null || true
+          chmod 0664 "$CMS_DIR/disable_charge" 2>/dev/null || true
+        fi
       else
         run_setprop persist.vivo.all_bypass_charge_support ""
+        run_setprop sys.vivo.disable_charge 0
+        [ -w "$CMS_DIR/disable_charge" ] && printf '0' > "$CMS_DIR/disable_charge" 2>/dev/null || true
       fi
       ;;
     disable_charge)
@@ -501,6 +639,9 @@ apply_one() {
       else
         run_setprop persist.vivo.disable_charge_support ""
       fi
+      ;;
+    auto_bypass_charge)
+      apply_auto_bypass_charge "$val"
       ;;
     fps_144)
       if [ "$val" = "1" ]; then
@@ -631,6 +772,35 @@ apply_one() {
     disable_sleep_standby)
       apply_disable_sleep_standby "$val"
       ;;
+    island_music)
+      if [ "$val" = "1" ]; then
+        run_pm grant com.vivo.musicwidgetmix android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+        cmd appops set com.vivo.musicwidgetmix POST_NOTIFICATION allow >/dev/null 2>&1 || true
+        cmd appops set --uid com.vivo.musicwidgetmix POST_NOTIFICATION allow >/dev/null 2>&1 || true
+      fi
+      ;;
+    aosp_cached_freezer)
+      if [ "$val" = "1" ]; then
+        run_settings put global cached_apps_freezer enabled
+      else
+        run_settings put global cached_apps_freezer device_default
+      fi
+      ;;
+    bg_app_retention)
+      if [ "$val" = "1" ]; then
+        cmd device_config put lmkd_native psi_partial_stall_ms 150 >/dev/null 2>&1 || true
+        cmd device_config put lmkd_native psi_complete_stall_ms 1000 >/dev/null 2>&1 || true
+        cmd device_config put lmkd_native swap_free_low_percentage 10 >/dev/null 2>&1 || true
+        cmd device_config put lmkd_native kill_heaviest_task false >/dev/null 2>&1 || true
+        run_setprop lmkd.reinit 1
+      else
+        cmd device_config delete lmkd_native psi_partial_stall_ms >/dev/null 2>&1 || true
+        cmd device_config delete lmkd_native psi_complete_stall_ms >/dev/null 2>&1 || true
+        cmd device_config delete lmkd_native swap_free_low_percentage >/dev/null 2>&1 || true
+        cmd device_config delete lmkd_native kill_heaviest_task >/dev/null 2>&1 || true
+        run_setprop lmkd.reinit 1
+      fi
+      ;;
     *)
       # Companion LSPosed hook-only toggle: synced via Settings.Global
       ;;
@@ -651,18 +821,32 @@ check_companion_status() {
     fi
   fi
   echo "COMPANION_LSP_ACTIVE=${_lsp_active}"
+  _zn_deny=0
+  _zn_f="${O5_ZN_DENY_FILE:-/data/adb/zygisksu/denylist_enforce}"
+  if [ -f "$_zn_f" ] && [ "$(tr -d ' \r\n' < "$_zn_f" 2>/dev/null)" = "1" ]; then
+    _zn_deny=1
+  fi
+  echo "ZN_DENYLIST_ENFORCE=${_zn_deny}"
 }
 
 cmd="${1:-status}"
 case "$cmd" in
   status)
     load_conf_cache
+    _sys_loc=$(getprop persist.sys.locale 2>/dev/null || true)
+    [ -z "$_sys_loc" ] && _sys_loc=$(getprop ro.product.locale 2>/dev/null || true)
     echo "DEVICE_MODEL=$(getprop ro.product.model 2>/dev/null || echo unknown)"
     echo "OS_DISPLAY=$(getprop ro.vivo.os.build.display.id 2>/dev/null || echo OriginOS)"
+    echo "SYSTEM_LOCALE=${_sys_loc}"
     echo "LIVE_FPS_MAX=$(getprop persist.vivo.phone.fps_max 2>/dev/null || echo '')"
     echo "LIVE_CHARGE_LIMIT=$(getprop persist.vivo.charge_capacity_up_limit_support 2>/dev/null || echo '')"
     echo "LIVE_DC_DIM=$(getprop persist.sys.dcdiming.en.vivo 2>/dev/null || echo '')"
     echo "LIVE_OTA_VER=$(getprop ro.vivo.product.version.incremental 2>/dev/null || echo '')"
+    if [ -e "$CMS_DIR/disable_charge" ]; then
+      echo "BYPASS_NODE_OK=1"
+    else
+      echo "BYPASS_NODE_OK=0"
+    fi
     check_companion_status
     if gc_mod_active; then
       echo "GC_MOD_PRESENT=1"
@@ -674,6 +858,9 @@ case "$cmd" in
     done
     for lk in $LIST_KEYS; do
       echo "LIST_${lk}=$(get_list "$lk")"
+    done
+    for ok in $OPT_KEYS; do
+      echo "OPT_${ok}=$(get_opt "$ok")"
     done
     ;;
   set)
@@ -718,6 +905,15 @@ case "$cmd" in
     sync_companion_conf
     echo "OK:list_${lkey}=${_clean}"
     ;;
+  set_opt)
+    okey="${2:-}"
+    oval="${3:-}"
+    is_valid_opt_key "$okey" || { echo "ERR: invalid opt key $okey" >&2; exit 2; }
+    _clean_opt=$(validate_opt_val "$okey" "$oval") || { echo "ERR: invalid opt val $oval for $okey" >&2; exit 2; }
+    set_opt_conf "$okey" "$_clean_opt"
+    sync_companion_conf
+    echo "OK:opt_${okey}=${_clean_opt}"
+    ;;
   fcm_diag)
     ensure_conf
     run_fcm_diag
@@ -744,11 +940,13 @@ case "$cmd" in
     ;;
   apply)
     load_conf_cache
+    _IS_BULK_APPLY=1
     for k in $ALL_KEYS; do
       is_gc_locked_key "$k" && continue
       v=$(get_conf "$k")
       apply_one "$k" "$v"
     done
+    _IS_BULK_APPLY=0
     sync_companion_conf
     echo "OK:applied"
     ;;
@@ -785,12 +983,15 @@ case "$cmd" in
     mkdir -p "$(dirname "$_bfile")" 2>/dev/null || true
     _btmp="${_bfile}.tmp.$$"
     {
-      echo "# OriginOS 5 Hidden Features Backup v3.1.0"
+      echo "# OriginOS 5 Hidden Features Backup v3.2.0"
       for _bk in $ALL_KEYS; do
         echo "${_bk}=$(get_conf "$_bk")"
       done
       for _blk in $LIST_KEYS; do
         echo "list_${_blk}=$(get_list "$_blk")"
+      done
+      for _bok in $OPT_KEYS; do
+        echo "opt_${_bok}=$(get_opt "$_bok")"
       done
     } > "$_btmp" || { rm -f "$_btmp" 2>/dev/null; echo "ERR: cannot write $_bfile" >&2; exit 6; }
     mv "$_btmp" "$_bfile"
@@ -804,6 +1005,8 @@ case "$cmd" in
     fi
     ensure_conf
     _rcount=0
+    _r_leg_iob=0
+    _r_seen_hb=""
     while IFS='=' read -r _rk _rv; do
       case "$_rk" in
         ''|'#'*) continue ;;
@@ -815,9 +1018,22 @@ case "$cmd" in
             _rcount=$((_rcount + 1))
           fi
           ;;
+        opt_*)
+          _rok="${_rk#opt_}"
+          if is_valid_opt_key "$_rok"; then
+            if _rclean_o=$(validate_opt_val "$_rok" "$_rv"); then
+              set_opt_conf "$_rok" "$_rclean_o"
+              _rcount=$((_rcount + 1))
+            fi
+          fi
+          ;;
+        island_only_no_banner)
+          [ "$_rv" = "1" ] && _r_leg_iob=1
+          ;;
         *)
           if is_valid_key "$_rk" && { [ "$_rv" = "0" ] || [ "$_rv" = "1" ]; }; then
             if ! is_gc_locked_key "$_rk"; then
+              [ "$_rk" = "headsup_block" ] && _r_seen_hb="$_rv"
               set_conf "$_rk" "$_rv"
               apply_one "$_rk" "$_rv"
               _rcount=$((_rcount + 1))
@@ -826,6 +1042,15 @@ case "$cmd" in
           ;;
       esac
     done < "$_rfile"
+    if [ "$_r_leg_iob" = "1" ]; then
+      set_conf headsup_block 1
+      if [ "$_r_seen_hb" = "1" ]; then
+        set_opt_conf headsup_mode both
+      else
+        set_opt_conf headsup_mode island_only
+      fi
+      _rcount=$((_rcount + 1))
+    fi
     sync_companion_conf
     echo "OK:restored=${_rcount}"
     ;;
@@ -839,7 +1064,7 @@ case "$cmd" in
     echo "OK:reset"
     ;;
   *)
-    echo "Usage: $0 {status|set <key> <0|1>|set_list <list_key> <csv>|list_user_apps|install_companion|fcm_diag|fcm_kick|backup [file]|restore [file]|apply|apply_ro|boot_sync|enable_all|reset}" >&2
+    echo "Usage: $0 {status|set <key> <0|1>|set_list <list_key> <csv>|set_opt <opt_key> <val>|list_user_apps|install_companion|fcm_diag|fcm_kick|backup [file]|restore [file]|apply|apply_ro|boot_sync|enable_all|reset}" >&2
     exit 1
     ;;
 esac

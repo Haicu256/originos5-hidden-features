@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.haicu256.originos5.companion"
-    android:versionCode="310"
-    android:versionName="3.1.0">
+    android:versionCode="320"
+    android:versionName="3.2.0">
 
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
 
@@ -15,7 +15,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Companion LSPosed cho module OriginOS 5 Hidden Features Unlock v3.1.0: FCM Fix toàn diện + chặn Vivo cắt alarm GMS, Đảo Origin, Đa âm thanh, Giữ thông báo khóa, Flash thông báo, Giữ nền tàng hình, Camera ZEISS, Chặn OTA &amp; Bảo mật. Điều khiển 100% qua WebUI của module KernelSU." />
+            android:value="OriginOS 5 Hidden Features Unlock v3.2.0 Companion (LSPosed): FCM Fix, Origin Island, Badge OS5, Compact Call Banner, Keep Accessibility, Status Bar Double-Tap, Custom AI Button, Multi-Freeform Mini Grid &amp; Force Small Window, Disable HDR Boost, Auto Bypass Charge, Clean AOSP Installer, Scramble PIN Pad, Multi-Audio, Flash Notif, Camera ZEISS, OTA Block &amp; Security." />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />

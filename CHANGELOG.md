@@ -1,5 +1,24 @@
 # Nhật ký thay đổi
 
+## v3.2.0 (versionCode 320) — Gói nâng cấp OriginOS 5 toàn diện & WebUI 5 ngôn ngữ (VI / EN / RU / ZH-CN / ZH-TW)
+- **WebUI đa ngôn ngữ (Tiếng Việt / English / Русский / 简体中文 / 繁體中文)**:
+  - Thêm nút chọn ngôn ngữ ngay trên thanh tiêu đề (`Tự động theo ngôn ngữ máy` hoặc chọn cố định 1 trong 5 ngôn ngữ).
+  - Tự động nhận diện ngôn ngữ hệ thống từ `persist.sys.locale` / `ro.product.locale` + `navigator.language`, lưu bền vững trong cấu hình và đồng bộ qua Sao lưu / Khôi phục.
+- **4 bản vá / nâng cấp chuyên sâu cho OriginOS 5**:
+  - **Huy hiệu thông báo Badge OS5 (`universal_badge`)**: đếm trực tiếp từ `NotificationManagerService`, tự bật quyền trên `content://com.android.systemui.desktopiconprovider/desktopIcon`, gửi broadcast về `BBKLauncher2` và gỡ whitelist `NotificationOpsManager` trong `SystemUI`.
+  - **Đảo Origin OS5 (`island_all_apps`)**: bổ sung hook trực tiếp `NotificationListenerWithPlugins` (`onPluginConnected` / `onPluginNotificationPosted` / `onPluginNotificationRemoved`) và lọc thẻ nhạc trùng trong `MediaCoordinator`.
+  - **Đa cửa sổ nổi OS5 (`multi_freeform` + `multi_freeform_mini_grid` + `force_freeform_all`)**: nâng cấp đầy đủ engine Android 15 (`notSupportMultiVisibleFreeform`, `minimizeCurrentVisibleFreeformTaskIfNeed`), thêm lưới 3 cột cửa sổ thu nhỏ & chống nhảy vị trí, và mở khóa cửa sổ nhỏ cho mọi ứng dụng/game.
+  - **Dọn sạch Trình cài đặt gói gốc (`installer_clean_aosp`)**: chuyển thẳng `com.android.packageinstaller` sang luồng AOSP sạch có sẵn bên trong APK + tự đóng `SuperGuardActivity`.
+- **7 tính năng mới (tất cả mặc định TẮT `0`, giữ nguyên 8 phạm vi LSPosed)**:
+  - **Chạm đúp Thanh trạng thái (`status_bar_double_tap`)**: chia 2 vùng Trái/Phải độc lập (Khóa máy, Chụp màn hình, Quay màn hình, Đèn pin, mở App), chạy mượt cả khi Đảo Origin đang hiện.
+  - **Đổi nút AI Trung tâm thông báo (`ai_button_custom`)**: mở Lịch sử thông báo, Cài đặt, Wi-Fi, Bluetooth, Ứng dụng, Tùy chọn nhà phát triển, Pin hoặc App tùy chỉnh (`VivoAILauncherView#startAI`).
+  - **Thu gọn thông báo cuộc gọi nổi (`compact_call_banner`)**: hiển thị cuộc gọi VoIP (Zalo, Messenger, Telegram, WhatsApp...) dạng biểu ngữ gọn trên cùng khi đang mở máy.
+  - **Giữ quyền Trợ năng vĩnh viễn (`keep_accessibility` + `keep_a11y_pkgs`)**: chặn hệ thống tắt Trợ năng khi vuốt Đa nhiệm / Buộc dừng, tự kết nối lại và tự phục hồi sau khởi động lại TempRoot.
+  - **Tắt tự động tăng sáng HDR / XDR (`disable_hdr_boost`)**: chặn màn hình chói gắt khi lướt ảnh/video HDR (`SurfaceControlHdrLayerInfoListener` + `AppHdrController`).
+  - **Cấp nguồn trực tiếp tự động (`auto_bypass_charge`)**: chạy ngay trong `BatteryService` (0 daemon), tùy chỉnh mức dừng `20–100%`, mức sạc lại `1–10%` và 2 chế độ phần cứng (`disable_charge` / `keep_chg_soc`).
+  - **Trộn bàn phím PIN màn hình khóa (`random_pin_pad`)**: đảo ngẫu nhiên `0–9` trên `VivoPinView` / `VivoPinViewComplex` / AOSP, tùy chọn trộn lại khi nhập sai và tự đổi định kỳ `1–3s`.
+- **70 tính năng · 10 danh sách app · 12 tùy chọn chi tiết**: giữ nguyên 100% cấu hình cũ khi nâng cấp, toàn bộ mục mới mặc định **TẮT (`0`)**.
+
 ## v3.1.0 (versionCode 310) — Bộ Fix Thông báo Toàn diện, Đa âm thanh, Giữ thông báo khóa, Flash, Đảo nâng cấp & Sao lưu
 - **Gỡ bỏ hoàn toàn hook trực tiếp vào tiến trình GMS (`fcm_gms_direct_hook`)**: toàn bộ xử lý FCM & nhịp tim chạy ở `system_server`.
 - **4 lớp fix thông báo mới (0 daemon nền)**:

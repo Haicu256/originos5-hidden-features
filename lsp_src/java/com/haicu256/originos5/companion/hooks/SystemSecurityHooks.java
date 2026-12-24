@@ -2,8 +2,10 @@ package com.haicu256.originos5.companion.hooks;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.net.Uri;
+import android.provider.Settings;
 import android.util.ArrayMap;
 import com.haicu256.originos5.companion.ConfigStore;
 import com.haicu256.originos5.companion.HookEntry;
@@ -62,15 +64,13 @@ public final class SystemSecurityHooks {
         count += hookAll(cl, "com.android.server.locksettings.VivoLockSettingsStrongAuthImpl", "getBBKNonStrongBiometricTimeout", new StrongAuthTimeoutHook());
         count += hookAll(cl, "com.android.server.locksettings.VivoLockSettingsStrongAuthImpl", "getBBKConvenienceLevelStrongauthTimeout", new StrongAuthTimeoutHook());
 
-        // 6. Multi-Freeform (>2 floating windows)
-        count += hookAll(cl, "com.android.server.wm.VivoFreeformWindowManager", "getMaxVivoFreeformNum", new MultiFreeformHook());
+        // 6. Multi-Freeform handled by MultiFreeformHooks (OS 5 full engine + mini-grid + force all)
 
         // 7. Disable Bg Net Restrict notifications & default restriction
         count += hookAll(cl, "com.android.server.net.VivoNetworkPolicyManagerServiceImpl", "showOrCancelNotify", new BgNetNotifyHook());
         count += hookAll(cl, "com.android.server.net.VivoNetworkPolicyManagerServiceImpl", "isAllowUnPrivilegedAppAddAsDefault", new BgNetAllowDefaultHook());
 
-        // 8. Universal Badge & System Notification Unlock
-        count += hookAll(cl, "com.android.server.notification.PreferencesHelper", "canShowBadge", new UniversalBadgeHook());
+        // 8. System Notification Unlock (Universal Badge handled by UniversalBadgeHooks)
         count += hookAll(cl, "com.android.server.notification.PreferencesHelper", "isImportanceLocked", new SysNotifUnlockLockedHook());
         count += hookAll(cl, "com.android.server.notification.PreferencesHelper", "getNotificationChannel", new SysNotifUnlockChannelHook());
 
@@ -292,6 +292,30 @@ public final class SystemSecurityHooks {
                 Object notifObj = XposedHelpers.callMethod(record, "getNotification");
                 if (!(notifObj instanceof Notification)) return;
                 Notification notif = (Notification) notifObj;
+                ContentResolver cr = ConfigStore.getResolver();
+                boolean bubblesEnabled = false;
+                if (cr != null) {
+                    try {
+                        bubblesEnabled = Settings.Secure.getInt(cr, "notification_bubbles", 0) == 1;
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (bubblesEnabled) {
+                    // User enabled Android Chat Bubbles: keep FLAG_BUBBLE & allowBubble intact,
+                    // only clear FLAG_SUPPRESS_NOTIFICATION (0x2) so status icon / Island / banner aren't swallowed.
+                    Notification.BubbleMetadata bm = notif.getBubbleMetadata();
+                    if (bm != null) {
+                        try {
+                            int flags = ((Integer) XposedHelpers.callMethod(bm, "getFlags")).intValue();
+                            if ((flags & 0x2) != 0) {
+                                XposedHelpers.callMethod(bm, "setFlags", Integer.valueOf(flags & ~0x2));
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return;
+                }
+                // System Bubbles disabled: strip phantom FLAG_BUBBLE & metadata flags so Heads-Up works on CN ROM.
                 if ((notif.flags & FLAG_BUBBLE) != 0) {
                     notif.flags = notif.flags & ~FLAG_BUBBLE;
                     try {

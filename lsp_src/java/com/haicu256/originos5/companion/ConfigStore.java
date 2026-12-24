@@ -125,6 +125,26 @@ public final class ConfigStore {
         return "1".equals(v) || "true".equalsIgnoreCase(v);
     }
 
+    public static String getString(String key, String defaultVal) {
+        refreshIfNeeded();
+        String v = sFlagMap.get(key);
+        if (v == null) {
+            v = sFlagMap.get("opt_" + key);
+        }
+        if (v == null || "-".equals(v)) return defaultVal;
+        return v;
+    }
+
+    public static int getInt(String key, int defaultVal) {
+        String v = getString(key, null);
+        if (v == null || v.isEmpty()) return defaultVal;
+        try {
+            return Integer.parseInt(v.trim());
+        } catch (Throwable ignored) {
+            return defaultVal;
+        }
+    }
+
     public static Set<String> getPkgList(String listKey, String[] defaults) {
         long now = SystemClock.uptimeMillis();
         synchronized (sListCache) {

@@ -1,7 +1,7 @@
 id=originos5_hidden_features
 name=OriginOS 5 Hidden Features Unlock
-version=v3.1.0
-versionCode=310
+version=v3.2.0
+versionCode=320
 author=Haicu256
 updateJson=https://raw.githubusercontent.com/Haicu256/originos5-hidden-features/main/update.json
-description=Bộ All-in-One v3.1.0 Hybrid (KernelSU + Companion LSPosed APK) mở khóa 60 tính năng ẩn & tối ưu OriginOS 5 (Android 15): 19 prop phần cứng + bộ FCM Fix toàn diện (chặn Vivo cắt alarm GMS, khóa nhịp tim ở system_server, chống QuickFrozen/Doze app socket, tắt Sleep Standby, icon thông báo AOD mọi app, chẩn đoán/kích FCM tức thì), Đảo Origin/Nhạc nâng cấp, Đa âm thanh, Giữ thông báo khóa, Flash thông báo, Sao lưu/Khôi phục, Camera ZEISS, Chặn OTA & Bảo mật. Không daemon, tự đồng bộ gamecube_z9(CN).
+description=Bộ All-in-One v3.2.0 Hybrid (KernelSU + Companion LSPosed APK) — 72 tính năng ẩn & tối ưu OriginOS 5 (Android 15) chia 10 danh mục WebUI 5 ngôn ngữ (VI/EN/RU/ZH-CN/ZH-TW tự nhận diện theo máy): FCM Fix, Đảo Origin & Badge OS5, Giữ đa nhiệm nền & Mở khóa Bia mộ AOSP, Chạm đúp thanh trạng thái, Đổi nút AI, Thu gọn cuộc gọi nổi, Giữ Trợ năng, Tắt tăng sáng HDR, Cầu nối Sạc nhánh gốc & Cấp nguồn trực tiếp tự động, Đa cửa sổ lưới 3 cột, Cài APK AOSP sạch, Trộn PIN khóa, Đa âm thanh, Flash thông báo, Camera ZEISS & Bảo mật. Không daemon, tự đồng bộ gamecube_z9(CN).

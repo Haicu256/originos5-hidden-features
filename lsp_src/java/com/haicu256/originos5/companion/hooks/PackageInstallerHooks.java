@@ -1,11 +1,15 @@
 package com.haicu256.originos5.companion.hooks;
 
+import android.app.Activity;
+import android.os.Bundle;
 import com.haicu256.originos5.companion.ConfigStore;
 import com.haicu256.originos5.companion.HookEntry;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 /**
  * Vivo PackageInstaller hooks (package: com.android.packageinstaller):
@@ -13,6 +17,9 @@ import java.lang.reflect.Constructor;
  *   and VPN/32-bit risk block (P0.f) cleanly in 0 ms.
  * - installer_skip_local: skips Vivo platform/device compatibility check (T0.e#e) and
  *   forced "Open installed app" version comparison (T0.h1#b).
+ * - installer_clean_aosp: routes InstallStart to Vivo's embedded native AOSP installer
+ *   (com.google.packageinstaller.InstallStaging / PackageInstallerActivity) and dismisses
+ *   SuperGuardActivity popups.
  */
 public final class PackageInstallerHooks {
     private PackageInstallerHooks() {}
@@ -30,6 +37,51 @@ public final class PackageInstallerHooks {
         count += SystemSecurityHooks.hookAll(cl, "T0.e", "e", new SkipPlatformCompatHook());
         count += SystemSecurityHooks.hookAll(cl, "T0.h1", "b", new SkipVersionCompareHook());
 
+        // 3. Clean native AOSP installer flow + SuperGuard dismissal
+        count += hookCleanAospInstaller(cl);
+
+        return count;
+    }
+
+    private static int hookCleanAospInstaller(ClassLoader cl) {
+        int count = 0;
+        boolean hasAosp = XposedHelpers.findClassIfExists("com.google.packageinstaller.InstallStaging", cl) != null
+                && (XposedHelpers.findClassIfExists("com.google.packageinstaller.androidq.PackageInstallerActivity", cl) != null
+                || XposedHelpers.findClassIfExists("com.google.packageinstaller.androido.PackageInstallerActivity", cl) != null);
+        if (hasAosp) {
+            count += SystemSecurityHooks.hookAll(
+                    cl, "com.google.packageinstaller.InstallUtil", "isSpecialSourceAndUpdateOwnership",
+                    new CleanAospSpecialSourceHook());
+            try {
+                Class<?> startCls = XposedHelpers.findClassIfExists("com.android.packageinstaller.InstallStart", cl);
+                if (startCls != null) {
+                    Method[] methods = startCls.getDeclaredMethods();
+                    CleanAospStartRouteHook routeHook = new CleanAospStartRouteHook();
+                    for (int i = 0; i < methods.length; i++) {
+                        Method m = methods[i];
+                        if (!Modifier.isStatic(m.getModifiers())) continue;
+                        if (m.getReturnType() != Class.class) continue;
+                        Class<?>[] pt = m.getParameterTypes();
+                        if (pt.length == 2 && pt[0] == boolean.class && pt[1] == boolean.class) {
+                            XposedBridge.hookMethod(m, routeHook);
+                            count++;
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                XposedBridge.log(HookEntry.TAG + "ERR CleanPkgInst InstallStart: " + t);
+            }
+        }
+        try {
+            Class<?> guardCls = XposedHelpers.findClassIfExists(
+                    "com.android.packageinstaller.vivo.activity.SuperGuardActivity", cl);
+            if (guardCls != null) {
+                Method onCreate = guardCls.getDeclaredMethod("onCreate", Bundle.class);
+                XposedBridge.hookMethod(onCreate, new BlockSuperGuardHook());
+                count++;
+            }
+        } catch (Throwable ignored) {
+        }
         return count;
     }
 
@@ -147,6 +199,38 @@ public final class PackageInstallerHooks {
         protected void beforeHookedMethod(MethodHookParam param) {
             if (ConfigStore.isEnabled("installer_skip_local", false)) {
                 param.setResult(Boolean.FALSE);
+            }
+        }
+    }
+
+    private static final class CleanAospSpecialSourceHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (ConfigStore.isEnabled("installer_clean_aosp", false)) {
+                param.setResult(Boolean.TRUE);
+            }
+        }
+    }
+
+    private static final class CleanAospStartRouteHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (ConfigStore.isEnabled("installer_clean_aosp", false)
+                    && param.args != null && param.args.length >= 2) {
+                param.args[0] = Boolean.TRUE;
+            }
+        }
+    }
+
+    private static final class BlockSuperGuardHook extends XC_MethodHook {
+        @Override
+        protected void afterHookedMethod(MethodHookParam param) {
+            if (!ConfigStore.isEnabled("installer_clean_aosp", false)) return;
+            if (param.thisObject instanceof Activity) {
+                Activity act = (Activity) param.thisObject;
+                if (!act.isFinishing()) {
+                    act.finish();
+                }
             }
         }
     }

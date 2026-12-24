@@ -1,14 +1,20 @@
 package com.haicu256.originos5.companion;
 
+import com.haicu256.originos5.companion.hooks.AutoBypassChargeHooks;
+import com.haicu256.originos5.companion.hooks.BgRetentionHooks;
 import com.haicu256.originos5.companion.hooks.CameraHooks;
 import com.haicu256.originos5.companion.hooks.CircleToSearchHooks;
+import com.haicu256.originos5.companion.hooks.DisableHdrBoostHooks;
 import com.haicu256.originos5.companion.hooks.FcmAndKeepAliveHooks;
 import com.haicu256.originos5.companion.hooks.FlashNotificationHooks;
+import com.haicu256.originos5.companion.hooks.KeepAccessibilityHooks;
 import com.haicu256.originos5.companion.hooks.MultiAudioHooks;
+import com.haicu256.originos5.companion.hooks.MultiFreeformHooks;
 import com.haicu256.originos5.companion.hooks.MusicIslandHooks;
 import com.haicu256.originos5.companion.hooks.PackageInstallerHooks;
 import com.haicu256.originos5.companion.hooks.SystemSecurityHooks;
 import com.haicu256.originos5.companion.hooks.SystemUiHooks;
+import com.haicu256.originos5.companion.hooks.UniversalBadgeHooks;
 import com.haicu256.originos5.companion.hooks.UpdaterHooks;
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XposedBridge;
@@ -30,6 +36,12 @@ public final class HookEntry implements IXposedHookLoadPackage {
                 hooked += FcmAndKeepAliveHooks.initSystem(lpparam.classLoader);
                 hooked += MultiAudioHooks.init(lpparam.classLoader);
                 hooked += FlashNotificationHooks.init(lpparam.classLoader);
+                hooked += UniversalBadgeHooks.initSystem(lpparam.classLoader);
+                hooked += MultiFreeformHooks.init(lpparam.classLoader);
+                hooked += KeepAccessibilityHooks.init(lpparam.classLoader);
+                hooked += BgRetentionHooks.init(lpparam.classLoader);
+                hooked += DisableHdrBoostHooks.init(lpparam.classLoader);
+                hooked += AutoBypassChargeHooks.init(lpparam.classLoader);
             } else if ("com.android.systemui".equals(pkg)) {
                 hooked += SystemUiHooks.initSystemUi(lpparam.classLoader);
             } else if ("com.vivo.systemuiplugin".equals(pkg)) {

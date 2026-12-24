@@ -69,9 +69,9 @@
   .top-header {
     padding: 10px 2px 14px;
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
   .top-title {
     margin: 0;
@@ -85,6 +85,28 @@
     font-size: 13px;
     color: var(--muted);
   }
+  .hdr-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .lang-pill {
+    border: none;
+    background: var(--icon-bg);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .lang-pill:active { background: var(--card-active); }
   .count-pill {
     font-size: 12px;
     font-weight: 600;
@@ -457,6 +479,27 @@
   .btn-pill.primary { background: var(--accent); color: #fff; }
   .btn-pill.danger { color: var(--danger); }
 
+  .opt-group { margin-bottom: 14px; }
+  .opt-lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; display: block; }
+  .opt-select {
+    width: 100%; height: 42px; padding: 0 12px; border: none; border-radius: 12px;
+    background: var(--search-bg); color: var(--text); font-size: 14px; outline: none;
+  }
+  .opt-range { width: 100%; accent-color: var(--accent); margin: 4px 0; }
+  .opt-row-sw {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--hairline);
+  }
+  .lang-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 4px; border-bottom: 1px solid var(--hairline); cursor: pointer;
+  }
+  .lang-item:last-child { border-bottom: none; }
+  .lang-item-name { font-size: 15px; font-weight: 600; }
+  .lang-item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .lang-check { color: var(--accent); font-weight: 700; font-size: 16px; }
+  .link-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
   .toast {
     position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
     background: #1c1c1e; color: #f5f5f7; padding: 10px 16px; border-radius: 999px;
@@ -475,9 +518,15 @@
     <div class="top-header">
       <div>
         <h1 class="top-title">OriginOS 5</h1>
-        <p class="top-sub" id="subInfo">Đang tải trạng thái...</p>
+        <p class="top-sub" id="subInfo">...</p>
       </div>
-      <span class="count-pill" id="countBadge">...</span>
+      <div class="hdr-right">
+        <button class="lang-pill" id="btnLang" type="button" aria-label="Language">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span id="langCode">Language</span>
+        </button>
+        <span class="count-pill" id="countBadge">...</span>
+      </div>
     </div>
 
     <div class="search-box">
@@ -502,30 +551,40 @@
         <button class="mini-btn" id="btnInstallComp" style="display:none">Cài APK</button>
       </div>
 
-      <div class="sec-hdr">Danh mục tính năng</div>
+      <div class="status-strip" id="znDenyWarn" style="display:none;background:var(--danger-soft);border:1px solid rgba(255,59,48,0.28);margin-top:-6px">
+        <div class="status-left">
+          <span class="dot warn" style="background:var(--danger)"></span>
+          <div>
+            <div class="status-text" id="znDenyTitle" style="color:var(--danger)">...</div>
+            <div class="status-meta" id="znDenyDesc">...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-hdr" id="hdrCategories">Danh mục tính năng</div>
       <div class="card" id="categoryList"></div>
 
-      <div class="sec-hdr">Thao tác nhanh</div>
+      <div class="sec-hdr" id="hdrQuick">Thao tác nhanh</div>
       <div class="card">
         <button class="act-row" id="btnRefresh">
-          <span>Làm mới trạng thái</span>
-          <span class="act-hint">Đọc lại từ máy</span>
+          <span id="lblRefresh">Làm mới trạng thái</span>
+          <span class="act-hint" id="hintRefresh">Đọc lại từ máy</span>
         </button>
         <button class="act-row" id="btnBackup">
-          <span>Sao lưu cấu hình</span>
-          <span class="act-hint">Lưu về Download</span>
+          <span id="lblBackup">Sao lưu cấu hình</span>
+          <span class="act-hint" id="hintBackup">Lưu về Download</span>
         </button>
         <button class="act-row" id="btnRestore">
-          <span>Khôi phục cấu hình</span>
-          <span class="act-hint">Đọc từ Download</span>
+          <span id="lblRestore">Khôi phục cấu hình</span>
+          <span class="act-hint" id="hintRestore">Đọc từ Download</span>
         </button>
         <button class="act-row danger" id="btnReset">
-          <span>Tắt toàn bộ về mặc định gốc</span>
-          <span class="act-hint">Hoàn tác mọi mục</span>
+          <span id="lblReset">Tắt toàn bộ về mặc định gốc</span>
+          <span class="act-hint" id="hintReset">Hoàn tác mọi mục</span>
         </button>
       </div>
 
-      <div class="foot-note">Chạm vào tên từng tính năng để xem hướng dẫn vị trí menu và thông số kỹ thuật.</div>
+      <div class="foot-note" id="footNote">Chạm vào tên từng tính năng để xem hướng dẫn vị trí menu và thông số kỹ thuật.</div>
     </div>
   </div>
 
@@ -534,7 +593,7 @@
     <div class="nav-bar">
       <button class="back-btn" id="btnBack">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        <span>Danh mục</span>
+        <span id="btnBackLbl">Danh mục</span>
       </button>
       <div class="nav-title" id="detailTitle">...</div>
       <div class="nav-stat" id="detailStat">0/0</div>
@@ -578,8 +637,36 @@
     </div>
   </div>
 
+  <!-- OPTION CONFIG BOTTOM SHEET -->
+  <div class="sheet-bg" id="optSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hdr">
+        <h3 id="optTitle">Tùy chỉnh</h3>
+        <button class="sheet-close" id="optClose">✕</button>
+      </div>
+      <div class="sheet-body" id="optBody"></div>
+      <div class="sheet-foot">
+        <button class="btn-pill primary" id="optSave">Lưu thiết lập</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LANGUAGE PICKER BOTTOM SHEET -->
+  <div class="sheet-bg" id="langSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hdr">
+        <h3 id="langTitle">Ngôn ngữ giao diện</h3>
+        <button class="sheet-close" id="langClose">✕</button>
+      </div>
+      <div class="sheet-body" id="langBody"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
+<script src="i18n.js"></script>
 <script>
 (function () {
   const CTL = "/data/adb/modules/originos5_hidden_features/feature_ctl.sh";
@@ -588,7 +675,11 @@
     bell: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
     layers: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="3"/><rect x="3" y="14" width="8" height="6" rx="2"/><rect x="13" y="14" width="8" height="6" rx="2"/></svg>',
     sun: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>',
+    battery: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M11 9.5L8.5 12.5h3l-1.5 2.5"/></svg>',
     camera: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    gamepad: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>',
+    volume: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    package: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>',
     sliders: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M4.93 4.93l2.12 2.12m9.9 9.9l2.12 2.12M3 12h3m12 0h3M4.93 19.07l2.12-2.12m9.9-9.9l2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg>',
     shield: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
   };
@@ -597,10 +688,11 @@
     {
       id: "notif",
       icon: "bell",
-      title: "Thông báo & Chạy nền",
-      brief: "FCM Fix, chống đóng băng, giữ thông báo khóa, Flash, Badge, Heads-Up",
+      title: "Thông báo, Chạy nền & Đảo Origin",
+      brief: "FCM Fix, Đảo Origin, giữ nền, Bia mộ, khóa màn hình, Flash, Badge, Trợ năng",
       sections: [
         {
+          id: "fcm_core",
           title: "FCM & Đánh thức ứng dụng",
           items: [
             { key: "fcm_fix", name: "FCM Fix cốt lõi cho OriginOS 5", tier: "lsp", sr: true,
@@ -649,6 +741,7 @@
           ]
         },
         {
+          id: "notif_display",
           title: "Hiển thị thông báo & Giữ nền",
           items: [
             { key: "recents_stealth", name: "Giữ nền tàng hình khi vuốt Đa nhiệm", tier: "lsp", sr: false,
@@ -657,6 +750,24 @@
               desc: "Chặn đóng tiến trình khi xóa tác vụ trong ActivityManagerService, thêm vào danh sách miễn dọn của thanh Đa nhiệm UpSlide và chống đóng băng QuickFrozen cho đúng các app đã chọn.",
               loc: "Màn hình Đa nhiệm & nút chổi dọn RAM (bấm 'Chọn ứng dụng' ở ngay dưới tên mục)",
               prop: "AMS#removeTaskIfKillNeeded + KillBgAppsService#triggerSpeedUp" },
+            { key: "bg_app_retention", name: "Giữ đa nhiệm nền (Chống RMS/PEM dọn oan)", tier: "both", sr: false,
+              short: "Ngăn bộ dọn nền Vivo RMS/PEM, bộ cắt tiến trình cached (CUR_TRIM >= 32) và lmkd (tinh chỉnh PSI/swap) tự giết app để lâu khi RAM còn dư; tự nhường lại khi RAM khả dụng dưới 900 MB và giữ nguyên Freezer.",
+              listKey: "bg_retention_pkgs", listHint: "Để trống = bảo vệ TẤT CẢ ứng dụng người dùng cài đặt (khi RAM khả dụng >= 900 MB). Hoặc chỉ chọn các ứng dụng cụ thể muốn giữ đa nhiệm.",
+              desc: "Lọc tiến trình được bảo vệ khỏi VivoAmsImpl#killProcessByRms, chặn PEM ép dừng nền, nâng sàn CUR_TRIM_EMPTY/CACHED >= 32, bỏ cắt tiến trình ở RmsInjectorImpl#procCanBeKilledForRms, giữ thẻ Đa nhiệm và tinh chỉnh lmkd_native (có hoàn tác); luôn cho qua vuốt tắt thủ công và nút Buộc dừng.",
+              loc: "Hệ thống quản lý RAM nền (áp dụng ngay, tự nhả khi RAM khả dụng < 900 MB)",
+              prop: "VivoAmsImpl + RmsInjectorImpl + ActivityManagerConstants(CUR_TRIM>=32) + lmkd_native" },
+            { key: "aosp_cached_freezer", name: "Mở khóa Cơ chế Bia mộ gốc (AOSP Freezer)", tier: "both", sr: false,
+              short: "Gỡ giới hạn của OriginOS (mặc định chỉ cho AOSP Freezer đóng băng app hệ thống), bật đóng băng chuẩn cgroup + Binder cho mọi app người dùng khi vào nền sau 10 giây (0% CPU, tự rã băng khi có thông báo/mở lại).",
+              listKey: "freezer_exempt_pkgs", listHint: "Chọn các ứng dụng MIỄN đóng băng (VD: app chat dùng socket riêng, VPN, đồng bộ nền). Các app đã tích trong mục Chống đóng băng QuickFrozen sẽ tự động được miễn; app đang phát nhạc/FGS không bao giờ bị đóng băng.",
+              desc: "Đặt cached_apps_freezer=enabled và gỡ rào FrozenInjectorImpl#isSystemLikedAppInFrozen trong CachedAppOptimizer#freezeAppAsyncInternalLSP, đồng thời chạy đầy đủ freezeBinder + Process.setProcessFrozen trong FreezeHandler#freezeProcess.",
+              loc: "Cài đặt › Tùy chọn nhà phát triển › Tạm ngừng thực thi ứng dụng đã lưu đệm (kết hợp tốt nhất với Giữ đa nhiệm nền)",
+              prop: "cached_apps_freezer=enabled + CachedAppOptimizer + FrozenInjectorImpl#isSystemLikedAppInFrozen" },
+            { key: "keep_accessibility", name: "Giữ quyền Trợ năng vĩnh viễn", tier: "lsp", sr: false,
+              short: "Ngăn hệ thống tự tắt dịch vụ Trợ năng khi bạn vuốt đóng app khỏi Đa nhiệm hoặc Buộc dừng; tự kết nối lại khi dịch vụ chết và tự khôi phục sau khi mất root rồi root lại.",
+              listKey: "keep_a11y_pkgs", listHint: "Để trống = bảo vệ TẤT CẢ dịch vụ Trợ năng đang bật. Hoặc chỉ chọn các ứng dụng cụ thể cần giữ quyền Trợ năng.",
+              desc: "Lọc ứng dụng được bảo vệ khỏi AccessibilityManagerService#onPackagesForceStoppedLocked, tự rebind sau binderDied và lưu bản chụp vào Settings.Global để tự phục hồi sau khởi động lại mềm TempRoot.",
+              loc: "Cài đặt › Lối tắt & Trợ năng › Trợ năng (áp dụng ngay)",
+              prop: "AccessibilityManagerService#onPackagesForceStoppedLocked + binderDied" },
             { key: "notif_unfreeze_socket", name: "Chống đóng băng QuickFrozen & Doze (App socket)", tier: "both", sr: false,
               short: "Ngăn hệ thống đóng băng RAM và miễn chế độ ngủ Doze cho các app dùng kết nối riêng ngoài Google (Telegram, Zalo, ngân hàng). Chỉ áp cho app bạn chọn.",
               listKey: "notif_socket_pkgs", listHint: "Chọn các ứng dụng nhắn tin/ngân hàng cần giữ kết nối liên tục (VD: Telegram, Zalo, Messenger). Không nên chọn quá nhiều app để tránh tốn pin chờ.",
@@ -668,27 +779,32 @@
               desc: "Đặt power_sleep_mode_enabled=0, basic_sleep_enabled=0 và pem_in_sleepmode=0 ngay lập tức. Khi tắt nút này sẽ khôi phục lại mặc định gốc (=1).",
               loc: "Cài đặt › Pin › Quản lý tiết kiệm pin (áp dụng ngay, 0 MB RAM)",
               prop: "settings system power_sleep_mode_enabled=0, secure basic_sleep_enabled=0" },
-            { key: "universal_badge", name: "Huy hiệu thông báo (Badge) mọi app", tier: "lsp", sr: false,
-              short: "Mở khóa chấm đỏ hoặc số đếm tin nhắn chưa đọc trên biểu tượng màn hình chính cho các ứng dụng quốc tế vốn bị ROM nội địa ẩn.",
-              desc: "Gỡ giới hạn danh sách trắng huy hiệu thông báo ở cả PreferencesHelper hệ thống lẫn NotificationOpsManagerPlugin của giao diện.",
+            { key: "universal_badge", name: "Huy hiệu thông báo (Badge) mọi app (Chuẩn OS 5)", tier: "lsp", sr: false,
+              short: "Mở khóa số đếm tin nhắn chưa đọc chuẩn xác trên biểu tượng màn hình chính cho mọi app quốc tế thông qua DesktopIconProvider và NotificationOpsManager của OriginOS 5.",
+              desc: "Tính đúng số thông báo đang hoạt động trong NotificationManagerService, tự bật app trên content://com.android.systemui.desktopiconprovider/desktopIcon, bắn broadcast về BBKLauncher2 và gỡ whitelist NotificationOpsManager.",
               loc: "Cài đặt › Thông báo & thanh trạng thái › Huy hiệu biểu tượng ứng dụng",
-              prop: "PreferencesHelper#canShowBadge + NotificationOpsManagerPlugin" },
+              prop: "NMS + desktopiconprovider + NotificationOpsManager + PreferencesHelper" },
             { key: "sys_notif_unlock", name: "Mở khóa tắt thông báo app hệ thống", tier: "lsp", sr: false,
               short: "Bỏ khóa mờ công tắc thông báo của các ứng dụng và kênh thông báo hệ thống Vivo để bạn có thể tự tắt các thông báo phiền.",
               desc: "Mở khóa thuộc tính không thể chặn (isImportanceLocked / isUnBlockable) đối với các kênh thông báo hệ thống trong phần Cài đặt thông báo.",
               loc: "Cài đặt › Ứng dụng › chọn app hệ thống › Thông báo",
               prop: "PreferencesHelper#isImportanceLocked/getNotificationChannel + isUnBlockable" },
             { key: "fix_chat_bubbles", name: "Sửa lỗi Bong bóng chat ẩn Heads-Up", tier: "lsp", sr: false,
-              short: "Khắc phục lỗi trên ROM nội địa khiến ứng dụng nhắn tin có hỗ trợ bong bóng bị ẩn biểu ngữ thả xuống và mất biểu tượng trên thanh trạng thái.",
-              desc: "Gỡ cờ FLAG_BUBBLE ảo khi hệ thống trích xuất thông báo chat để biểu ngữ thả xuống (Heads-Up) và biểu tượng thanh trạng thái hiển thị đầy đủ.",
+              short: "Khắc phục lỗi ROM nội địa làm mất biểu ngữ thả xuống và biểu tượng thanh trạng thái ở ứng dụng chat, đồng thời vẫn giữ Bong bóng chat hoạt động bình thường nếu bạn đang bật Bong bóng trong Cài đặt.",
+              desc: "Kiểm tra Settings.Secure notification_bubbles: khi bật Bong bóng chỉ gỡ cờ FLAG_SUPPRESS_NOTIFICATION (0x2) để bong bóng chat vẫn mở được; khi tắt Bong bóng mới gỡ hoàn toàn FLAG_BUBBLE ảo.",
               loc: "Tự động áp dụng khi có tin nhắn mới từ ứng dụng chat",
-              prop: "BubbleExtractor#process" },
-            { key: "headsup_block", name: "Chặn thông báo thả xuống theo app", tier: "lsp", sr: false,
-              short: "Ẩn biểu ngữ thông báo trượt từ đỉnh màn hình xuống (Heads-Up) cho riêng các app bạn chọn; tin nhắn vẫn vào khay thông báo bình thường.",
-              listKey: "headsup_block_pkgs", listHint: "Chọn các ứng dụng bạn không muốn hiện biểu ngữ trượt che đỉnh màn hình (hữu ích khi đang xem video hoặc chơi game).",
-              desc: "Từ chối quyết định bật Heads-Up trong VisualInterruptionDecisionProviderImpl đối với các gói ứng dụng đã chọn, không tắt thông báo hoàn toàn.",
-              loc: "Biểu ngữ thông báo đỉnh màn hình (bấm 'Chọn ứng dụng' ngay bên dưới)",
-              prop: "VisualInterruptionDecisionProviderImpl#make*HeadsUpDecision" },
+              prop: "BubbleExtractor#process (aware of notification_bubbles)" },
+            { key: "compact_call_banner", name: "Thu gọn thông báo cuộc gọi nổi (VoIP)", tier: "lsp", sr: false,
+              short: "Hiển thị cuộc gọi đến từ Zalo, Messenger, Telegram, WhatsApp... dạng biểu ngữ gọn phía trên khi đang mở máy thay vì bung kín toàn màn hình.",
+              desc: "Hook NotificationInterruptStateProviderImpl & HeadsUpManagerPhone (OS 5): giữ lại biểu ngữ sau khi kéo đóng khay thông báo, vuốt ngang chỉ ẩn nổi mà không hủy cuộc gọi, tắt kéo nhầm thành cửa sổ nhỏ.",
+              loc: "Cuộc gọi VoIP đến khi màn hình đang sáng mở khóa (áp dụng ngay)",
+              prop: "NotificationInterruptStateProviderImpl + HeadsUpManagerPhone + SwipeHelper" },
+            { key: "headsup_block", name: "Ẩn biểu ngữ thả xuống (Đảo / Theo app)", tier: "lsp", sr: false, optKey: "headsup_block",
+              short: "Ẩn biểu ngữ thông báo trượt từ đỉnh màn hình (Heads-Up) theo 3 chế độ: Chỉ hiện ở Đảo Origin (mặc định), Chặn riêng theo danh sách app, hoặc Kết hợp cả hai; vẫn giữ chuông, rung, khay thông báo và luôn miễn trừ cuộc gọi/báo thức.",
+              listKey: "headsup_block_pkgs", listHint: "Danh sách app chặn biểu ngữ (dùng cho chế độ 'Theo app đã chọn' hoặc 'Cả hai'). Chế độ mặc định 'Chỉ hiện ở Đảo' tự lọc theo thông báo lên Đảo Origin.",
+              desc: "Hợp nhất chặn Heads-Up trong NotificationInterruptStateProviderImpl#checkHeadsUp, notShowSuperXHeadsUp, VisualInterruptionDecisionProviderImpl và VivoSuperXNotificationPolicy#shouldHeadsUp theo opt_headsup_mode (island_only / per_app / both).",
+              loc: "Biểu ngữ thông báo đỉnh màn hình (bấm 'Tùy chỉnh chi tiết' để đổi chế độ)",
+              prop: "NotificationInterruptStateProviderImpl + VisualInterruptionDecisionProviderImpl + SuperXPolicy" },
             { key: "disable_bg_net_restrict", name: "Gỡ giới hạn mạng nền & ẩn cảnh báo", tier: "lsp", sr: false,
               short: "Ẩn thông báo cảnh báo 'đang hạn chế dữ liệu nền' gây phiền và cho phép ứng dụng cài ngoài nhận mạng nền ổn định hơn.",
               desc: "Chặn hiện thông báo hạn chế mạng nền và mở quyền thêm vào danh sách miễn giới hạn dữ liệu mặc định trong VivoNetworkPolicyManagerServiceImpl.",
@@ -711,24 +827,17 @@
               loc: "Chỉ có tác dụng khi đã bật 'Nháy đèn Flash khi có thông báo'",
               prop: "FlashNotificationHooks (allowScreenOn)" }
           ]
-        }
-      ]
-    },
-    {
-      id: "ui",
-      icon: "layers",
-      title: "Đảo Origin & Giao diện",
-      brief: "Đảo mọi app, Đảo Nhạc, đa cửa sổ nổi, chia đôi, Clipboard",
-      sections: [
+        },
         {
+          id: "island_sec",
           title: "Đảo Origin (Origin Island)",
           items: [
-            { key: "island_all_apps", name: "Đảo Origin cho mọi ứng dụng", tier: "lsp", sr: false,
-              short: "Tự đóng gói thông báo Zalo, Messenger, Telegram, ngân hàng... thành viên thuốc Đảo Origin trong 6 giây; vẫn bật nổi rõ khi đang phát YouTube/nhạc rồi tự trả lại Đảo Nhạc.",
+            { key: "island_all_apps", name: "Đảo Origin cho mọi ứng dụng (Nâng cấp OS 5)", tier: "lsp", sr: false,
+              short: "Tự đóng gói thông báo Zalo, Messenger, Telegram, ngân hàng... thành viên thuốc Đảo Origin trong 6 giây; bật nổi rõ khi đang phát YouTube/nhạc và tự ẩn thẻ nhạc lặp.",
               listKey: "island_allow_pkgs", listHint: "Để trống = áp dụng cho tất cả ứng dụng người dùng đã cài. Hoặc chọn riêng các ứng dụng bạn muốn hiện lên Đảo Origin.",
-              desc: "Gỡ bộ lọc SuperX và tự tạo gói SuperX Island (ưu tiên islandType=1, tự tăng mã newNode để tin nhắn liên tiếp không bị nuốt) mà không ghi đè Đảo gốc của Vivo hay xung đột với Đảo Nhạc.",
+              desc: "Hook trực tiếp NotificationListenerWithPlugins trong SystemUI + SuperXCapsuleDataController + lọc thẻ nhạc trùng trong MediaCoordinator, tạo gói SuperX Island (islandType=1, mã newNode tăng dần).",
               loc: "Đỉnh màn hình quanh camera trước (áp dụng ngay)",
-              prop: "VivoSuperXNotificationPolicy + PluginNotificationListenerImpl + SuperXCapsuleDataController" },
+              prop: "NotificationListenerWithPlugins + SuperXCapsuleDataController + MediaCoordinator" },
             { key: "island_music", name: "Đảo Nhạc Origin Player", tier: "lsp", sr: false,
               short: "Mở khóa Đảo Nhạc và widget Trình phát Origin cho YouTube, YT Music, Spotify, Zing MP3, NCT, SoundCloud, ReVanced... (chạm danh sách bên dưới để thêm app khác).",
               listKey: "music_island_pkgs", listHint: "Các ứng dụng phát nhạc/video được mở khóa lên Đảo Nhạc và widget Trình phát Origin (Origin Player).",
@@ -741,15 +850,44 @@
               loc: "Hoạt ảnh thu phóng Đảo Origin (cần Soft Reboot hoặc khởi động lại SystemUI)",
               prop: "IslandAnimConfigsCommon#updateMainCapsuleSpring" }
           ]
-        },
+        }
+      ]
+    },
+    {
+      id: "ui",
+      icon: "layers",
+      title: "Giao diện",
+      brief: "Chạm đúp thanh trạng thái, Nút AI, Cửa sổ nổi, Chia đôi, Clipboard",
+      sections: [
         {
+          id: "ui_misc",
           title: "Đa nhiệm & Tiện ích giao diện",
           items: [
-            { key: "multi_freeform", name: "Mở giới hạn cửa sổ nổi (>2 cửa sổ)", tier: "lsp", sr: false,
-              short: "Nâng giới hạn mở đồng thời từ tối đa 2 cửa sổ nhỏ mặc định của OriginOS lên 12 cửa sổ nổi cùng lúc.",
-              desc: "Thay đổi giá trị trả về của VivoFreeformWindowManager#getMaxVivoFreeformNum thành 12 để mở nhiều cửa sổ ứng dụng song song không bị tự thu nhỏ bớt.",
+            { key: "status_bar_double_tap", name: "Chạm đúp Thanh trạng thái (Trái / Phải)", tier: "lsp", sr: false, optKey: "status_bar_double_tap",
+              short: "Chạm đúp nửa Trái (0–50%) hoặc Phải (50–100%) thanh trạng thái để Khóa màn hình, Chụp/Quay màn hình, Đèn pin hoặc mở App — chạy cả khi Đảo Origin đang hiện.",
+              desc: "Hook cảm ứng PhoneStatusBarView và VivoStatusBarIsLandInjector#onIslandTouch (tự né vùng viên thuốc Đảo giữa và thẻ mở rộng), không ảnh hưởng vuốt kéo Trung tâm thông báo.",
+              loc: "Nửa trái & phải thanh trạng thái đỉnh màn hình (bấm 'Tùy chỉnh chi tiết' bên dưới)",
+              prop: "PhoneStatusBarView + VivoStatusBarIsLandInjector#onIslandTouch" },
+            { key: "ai_button_custom", name: "Đổi nút AI trên Trung tâm thông báo", tier: "lsp", sr: false, optKey: "ai_button_custom",
+              short: "Thay biểu tượng AI góc trên phải Trung tâm thông báo thành Lịch sử thông báo, Cài đặt, Wi-Fi, Bluetooth, Quản lý ứng dụng, Pin hoặc mở App bất kỳ.",
+              desc: "Hook VivoAILauncherView#startAI bên trong SystemUIPlugin (OriginOS 5) để mở đúng lối tắt hoặc ứng dụng bạn chọn.",
+              loc: "Biểu tượng góc trên phải khi kéo Trung tâm thông báo (áp dụng ngay)",
+              prop: "SystemUIPlugin VivoAILauncherView#startAI" },
+            { key: "multi_freeform", name: "Mở giới hạn cửa sổ nổi (>2 → 12 cửa sổ)", tier: "lsp", sr: false,
+              short: "Nâng giới hạn mở đồng thời từ tối đa 2 cửa sổ nhỏ mặc định của OriginOS 5 lên 12 cửa sổ nổi cùng lúc mà không bị tự thu gọn bớt.",
+              desc: "Hook đầy đủ VivoFreeformWindowManager#getMaxVivoFreeformNum, VivoFreeformUtils#notSupportMultiVisibleFreeform và minimizeCurrentVisibleFreeformTaskIfNeed trên Android 15.",
               loc: "Đa nhiệm hoặc Thanh bên thông minh › Cửa sổ nhỏ",
-              prop: "VivoFreeformWindowManager#getMaxVivoFreeformNum=12" },
+              prop: "VivoFreeformWindowManager + VivoFreeformUtils + VivoFreeformTaskController" },
+            { key: "multi_freeform_mini_grid", name: "Lưới 3 cột cửa sổ thu nhỏ & Chống nhảy vị trí", tier: "lsp", sr: false,
+              short: "Tự xếp các cửa sổ thu nhỏ gọn theo lưới 3 cột (Phải → Giữa → Trái), ghi nhớ vị trí bạn tự kéo và chống cửa sổ nhảy về góc khi chạm hoặc kéo.",
+              desc: "Hook VivoFreeformTaskBoundsHelper, VivoFreeformTaskBoundsUtils và VivoFreeformGesturesPointerEventListener kèm chốt chống nhảy cho cửa sổ đang hiển thị.",
+              loc: "Các cửa sổ thu nhỏ nổi trên màn hình (áp dụng ngay)",
+              prop: "VivoFreeformTaskBoundsHelper + BoundsUtils + GesturesPointerEventListener" },
+            { key: "force_freeform_all", name: "Mở cửa sổ nhỏ cho mọi app & game", tier: "lsp", sr: false,
+              short: "Gỡ danh sách đen cửa sổ nhỏ và giới hạn game tải nặng của Vivo để mọi ứng dụng và trò chơi đều mở được dạng cửa sổ nhỏ.",
+              desc: "Hook VivoFreeformActivityManager và bỏ lọc danh sách 16/32 trong VivoFreeformMultiWindowConfig.",
+              loc: "Thanh bên thông minh / Đa nhiệm › Cửa sổ nhỏ (áp dụng ngay)",
+              prop: "VivoFreeformActivityManager + VivoFreeformMultiWindowConfig" },
             { key: "multiwindow_force", name: "Ép chia đôi mọi app & giữ khi xoay", tier: "ksu", sr: true,
               short: "Cho phép chia đôi màn hình cả những ứng dụng không hỗ trợ mặc định và giữ nguyên trạng thái chia đôi khi xoay ngang máy.",
               desc: "Bật thuộc tính hệ thống persist.vivo.multiwindow_force và multiwindow_rotatevalid để bỏ kiểm tra không hỗ trợ chia đôi của từng ứng dụng.",
@@ -780,13 +918,14 @@
       ]
     },
     {
-      id: "display_bat",
+      id: "display",
       icon: "sun",
-      title: "Màn hình & Pin sạc",
-      brief: "144Hz, Hz từng app, Full AOD, icon AOD, DC Dimming, sạc nhánh",
+      title: "Màn hình",
+      brief: "144Hz, Hz từng app, Full AOD, DC Dimming, Tắt tăng sáng HDR",
       sections: [
         {
-          title: "Màn hình, 144Hz & AOD",
+          id: "disp_sec",
+          title: "Màn hình, 144Hz, AOD & HDR",
           items: [
             { key: "fps_144", name: "Mở trần 144Hz & Gỡ khóa 60FPS game", tier: "ksu", sr: true,
               short: "Mở đầy đủ mức 144Hz cho màn hình (máy hỗ trợ 60/90/120/144Hz) và gỡ giới hạn khung hình mặc định 60FPS của Android 15 trong game.",
@@ -823,10 +962,24 @@
               short: "Mở rộng thanh chỉnh cỡ hiển thị màn hình từ 3 nấc mặc định lên 5 nấc chi tiết hơn (nhỏ hơn hoặc lớn hơn linh hoạt).",
               desc: "Kích hoạt thuộc tính persist.vivo.support.five_level_screen_zoom=true.",
               loc: "Cài đặt › Màn hình & Độ sáng › Phông chữ & Kích thước hiển thị",
-              prop: "persist.vivo.support.five_level_screen_zoom=true" }
+              prop: "persist.vivo.support.five_level_screen_zoom=true" },
+            { key: "disable_hdr_boost", name: "Tắt tự động tăng sáng HDR / XDR", tier: "lsp", sr: false,
+              short: "Ngăn màn hình đột ngột đẩy sáng chói gắt khi lướt qua ảnh hoặc video HDR (TikTok, Facebook, YouTube, Thư viện), vẫn giữ nguyên độ sáng tay và sáng ngoài trời HBM.",
+              desc: "Đưa hệ số tăng sáng HDR về 1.0 trong SurfaceControlHdrLayerInfoListener#onHdrInfoChanged và chặn AppHdrController#setXdrEnabled / setVideoBrightenMultiple.",
+              loc: "Bộ điều khiển độ sáng hệ thống system_server (áp dụng ngay)",
+              prop: "SurfaceControlHdrLayerInfoListener + AppHdrController" }
           ]
-        },
+        }
+      ]
+    },
+    {
+      id: "battery",
+      icon: "battery",
+      title: "Pin sạc",
+      brief: "Giới hạn sạc, Sạc nhánh toàn cục, Ngắt sạc, Cấp nguồn trực tiếp tự động",
+      sections: [
         {
+          id: "bat_sec",
           title: "Pin & Sạc thông minh",
           items: [
             { key: "charge_limit", name: "Giới hạn mức sạc pin (80–100%)", tier: "ksu", sr: false,
@@ -834,27 +987,33 @@
               desc: "Kích hoạt persist.vivo.charge_capacity_up_limit_support=1 và persist.vivo.battery_charge_limit=1.",
               loc: "Cài đặt › Pin › Tình trạng pin & Sạc › Giới hạn sạc pin",
               prop: "persist.vivo.charge_capacity_up_limit_support=1" },
-            { key: "bypass_charge", name: "Sạc nhánh toàn cục (Bypass Charge)", tier: "ksu", sr: false,
-              short: "Mở chế độ cấp nguồn trực tiếp từ củ sạc vào máy không đi qua pin khi chơi game hoặc chạy nặng, giúp máy mát và bền pin hơn.",
-              desc: "Kích hoạt persist.vivo.all_bypass_charge_support=1 để hiện công tắc Sạc nhánh ở cả Thanh bên Game và Cài đặt Pin.",
+            { key: "bypass_charge", name: "Sạc nhánh toàn cục (Bypass Charge)", tier: "both", sr: false,
+              short: "Mở chế độ cấp nguồn trực tiếp từ củ sạc vào máy không đi qua pin ở cả Cài đặt Pin và Game Space, kèm cầu nối phần cứng cho kernel thiếu node game_bypass_charge_flag (giúp máy mát và bền pin hơn).",
+              desc: "Kích hoạt persist.vivo.all_bypass_charge_support=1 và bắc cầu cờ sống persist.vivo.game_bypass_charge_flag sang /sys/class/cms_class/disable_charge trong BatteryService (chỉ chạy khi đang bật sạc nhánh và pin >= 20%, không đụng keep_chg_soc của Giới hạn sạc).",
               loc: "Thanh bên Game › Sạc nhánh · Cài đặt › Pin › Tình trạng pin & Sạc",
-              prop: "persist.vivo.all_bypass_charge_support=1" },
+              prop: "persist.vivo.all_bypass_charge_support=1 + persist.vivo.game_bypass_charge_flag -> disable_charge" },
             { key: "disable_charge", name: "Ngắt sạc thủ công (Disable Charge)", tier: "ksu", sr: false,
               short: "Mở nút tạm ngắt dòng điện nạp vào pin dù máy vẫn đang cắm cáp sạc hoặc nối USB máy tính.",
               desc: "Kích hoạt persist.vivo.disable_charge_support=1 trong phần quản lý sạc pin.",
               loc: "Cài đặt › Pin › Tình trạng pin & Sạc",
-              prop: "persist.vivo.disable_charge_support=1" }
+              prop: "persist.vivo.disable_charge_support=1" },
+            { key: "auto_bypass_charge", name: "Cấp nguồn trực tiếp tự động (BatteryService)", tier: "both", sr: false, optKey: "auto_bypass_charge",
+              short: "Tự động dừng nạp pin khi chạm ngưỡng (20–100%) ngay trong system_server (0 daemon) theo chế độ Cấp nguồn trực tiếp (~0mA giữ % pin) hoặc Ngắt hẳn nguồn vào, tự sạc lại khi tụt %.",
+              desc: "Hook BatteryService#processValuesLocked điều khiển trực tiếp /sys/class/cms_class/disable_charge và keep_chg_soc (tự cấp quyền node khi bật & lúc boot, luôn trả lại sạc bình thường khi pin <= 15% hoặc khi tắt công tắc).",
+              loc: "Chạy tự động trong BatteryService (bấm 'Tùy chỉnh chi tiết' bên dưới)",
+              prop: "BatteryService#processValuesLocked + /sys/class/cms_class/disable_charge|keep_chg_soc" }
           ]
         }
       ]
     },
     {
-      id: "media_game",
+      id: "camera",
       icon: "camera",
-      title: "Camera, Game & Âm thanh",
-      brief: "Camera ZEISS, Pro RAW, Game Space, Phát đa âm thanh, AirPods",
+      title: "Camera",
+      brief: "Camera ZEISS, Pro RAW, Thu âm TWS, Dải màu rộng P3",
       sections: [
         {
+          id: "cam_sec",
           title: "Camera gốc Vivo",
           items: [
             { key: "camera_zeiss", name: "Mở khóa Camera ZEISS", tier: "lsp", sr: false,
@@ -878,8 +1037,17 @@
               loc: "Camera gốc › Cài đặt › Lưu ảnh dải màu rộng P3",
               prop: "persist.vivo.camerap3.support=1" }
           ]
-        },
+        }
+      ]
+    },
+    {
+      id: "game",
+      icon: "gamepad",
+      title: "Game Space",
+      brief: "Cảm ứng Game chuyên sâu, Ổn định hình ảnh (*#*#669#*#*), Hiệu năng cực đại",
+      sections: [
         {
+          id: "game_sec",
           title: "Game Space & Hiệu năng",
           items: [
             { key: "game_touch_pro", name: "Cảm ứng Game chuyên sâu", tier: "ksu", sr: true, gcManaged: true,
@@ -898,8 +1066,17 @@
               loc: "Cài đặt › Quản lý hệ thống › Tùy chọn nhà phát triển › Chế độ hiệu năng cực đại",
               prop: "persist.vivo.feature.super_performance_support=1" }
           ]
-        },
+        }
+      ]
+    },
+    {
+      id: "audio",
+      icon: "volume",
+      title: "Âm thanh",
+      brief: "Âm thanh độ trễ thấp, Hỗ trợ AirPods, Phát nhiều âm thanh cùng lúc",
+      sections: [
         {
+          id: "audio_sec",
           title: "Âm thanh & Tai nghe",
           items: [
             { key: "low_latency_audio", name: "Âm thanh độ trễ thấp", tier: "ksu", sr: false,
@@ -928,34 +1105,20 @@
       ]
     },
     {
-      id: "system",
-      icon: "sliders",
-      title: "Hệ thống & Cài đặt app",
-      brief: "Chặn OTA, cài APK tức thì, bỏ xác nhận ADB, Circle to Search",
+      id: "installer",
+      icon: "package",
+      title: "Cài đặt ứng dụng",
+      brief: "Trình cài AOSP sạch, Cài APK tức thì, Bỏ kiểm tra phiên bản, Bỏ nhắc ADB",
       sections: [
         {
-          title: "Cập nhật hệ thống (OTA)",
-          items: [
-            { key: "ota_block", name: "Chặn cập nhật OTA Vivo", tier: "both", sr: true,
-              short: "Đẩy mã phiên bản ROM lên đuôi .999 và chặn ứng dụng Cập nhật tự tải ngầm gói nâng cấp hệ thống (thay thế hoàn toàn module block_vivo_ota).",
-              desc: "Kết hợp resetprop ro.vivo.product.version.incremental thành *.999 và chặn AutoDownloadStrategy trong com.bbk.updater để tránh cập nhật ngoài ý muốn làm mất môi trường root.",
-              loc: "Cài đặt › Cập nhật hệ thống (cần Soft Reboot khi bật/tắt)",
-              prop: "ro.vivo.product.version.incremental=*.999 + AutoDownloadStrategy" },
-            { key: "ota_block_notifs", name: "Chặn thông báo rác từ Updater", tier: "lsp", sr: false,
-              short: "Ẩn chấm đỏ trên Cài đặt, bảng nhắc cập nhật, cảnh báo dung lượng và thông báo thiết bị bất thường do ứng dụng Cập nhật hệ thống gửi ra.",
-              desc: "Chặn NotificationManager#notify, hộp thoại UpdateTipsService và RedNoticeStrategy bên trong tiến trình com.bbk.updater.",
-              loc: "Thanh thông báo & Cài đặt › Cập nhật hệ thống",
-              prop: "UpdateTipsService + RedNoticeStrategy + NotificationManager#notify" },
-            { key: "block_silent_reboot", name: "Chặn tự khởi động lại ngầm ban đêm", tier: "lsp", sr: false,
-              short: "Ngăn máy tự khởi động lại ngầm theo lịch OTA ban đêm (tránh mất Temp Root ngoài ý muốn), vẫn cho phép bạn tự bấm Khởi động lại bình thường.",
-              desc: "Lọc các lệnh ShutdownThread#reboot chứa lý do silent/ota/update không phải do người dùng bấm thủ công.",
-              loc: "Dịch vụ nguồn hệ thống (tự bảo vệ ngầm)",
-              prop: "ShutdownThread#reboot (filter silent/ota/update)" }
-          ]
-        },
-        {
+          id: "pkg_sec",
           title: "Trình cài đặt gói & Ứng dụng nội địa",
           items: [
+            { key: "installer_clean_aosp", name: "Dọn sạch Trình cài đặt gói (Luồng AOSP gốc)", tier: "lsp", sr: false,
+              short: "Chuyển thẳng Trình cài đặt gói Vivo sang luồng AOSP sạch có sẵn bên trong APK: không chờ quét 15s, không gợi ý V-Appstore, không cảnh báo nguồn ngoài và chặn SuperGuard.",
+              desc: "Hook InstallUtil#isSpecialSourceAndUpdateOwnership, chuyển hướng InstallStart sang com.google.packageinstaller và tự đóng SuperGuardActivity.",
+              loc: "Trình cài đặt gói gốc mỗi khi mở file .apk (áp dụng ngay)",
+              prop: "InstallUtil + InstallStart + SuperGuardActivity (AOSP flow)" },
             { key: "installer_skip_security", name: "Cài APK tức thì (Bỏ quét bảo mật)", tier: "lsp", sr: false,
               short: "Bỏ qua bước chờ quét đám mây, quét virus và cảnh báo chặn ứng dụng VPN/32-bit của Vivo mỗi khi cài file APK thủ công.",
               desc: "Trả ngay kết quả sạch cho các lớp kiểm tra đám mây, quét virus và chặn rủi ro trong Trình cài đặt gói gốc để bấm cài được ngay lập tức.",
@@ -972,8 +1135,38 @@
               loc: "Khi cài app qua máy tính (ADB) hoặc bấm link tải ứng dụng",
               prop: "VivoPmsImpl#isNeedVerifyAdbInstall + setDetailPackageForResolveIntent + AdbDialog" }
           ]
+        }
+      ]
+    },
+    {
+      id: "system",
+      icon: "sliders",
+      title: "Hệ thống",
+      brief: "Chặn OTA Vivo, Chặn khởi động lại ngầm, App Share, Circle to Search",
+      sections: [
+        {
+          id: "ota_sec",
+          title: "Cập nhật hệ thống (OTA)",
+          items: [
+            { key: "ota_block", name: "Chặn cập nhật OTA Vivo", tier: "both", sr: true,
+              short: "Đẩy mã phiên bản ROM lên đuôi .999 và chặn ứng dụng Cập nhật tự tải ngầm gói nâng cấp hệ thống.",
+              desc: "Kết hợp resetprop ro.vivo.product.version.incremental thành *.999 và chặn AutoDownloadStrategy trong com.bbk.updater để tránh cập nhật ngoài ý muốn làm mất môi trường root.",
+              loc: "Cài đặt › Cập nhật hệ thống (cần Soft Reboot khi bật/tắt)",
+              prop: "ro.vivo.product.version.incremental=*.999 + AutoDownloadStrategy" },
+            { key: "ota_block_notifs", name: "Chặn thông báo rác từ Updater", tier: "lsp", sr: false,
+              short: "Ẩn chấm đỏ trên Cài đặt, bảng nhắc cập nhật, cảnh báo dung lượng và thông báo thiết bị bất thường do ứng dụng Cập nhật hệ thống gửi ra.",
+              desc: "Chặn NotificationManager#notify, hộp thoại UpdateTipsService và RedNoticeStrategy bên trong tiến trình com.bbk.updater.",
+              loc: "Thanh thông báo & Cài đặt › Cập nhật hệ thống",
+              prop: "UpdateTipsService + RedNoticeStrategy + NotificationManager#notify" },
+            { key: "block_silent_reboot", name: "Chặn tự khởi động lại ngầm ban đêm", tier: "lsp", sr: false,
+              short: "Ngăn máy tự khởi động lại ngầm theo lịch OTA ban đêm (tránh mất Temp Root ngoài ý muốn), vẫn cho phép bạn tự bấm Khởi động lại bình thường.",
+              desc: "Lọc các lệnh ShutdownThread#reboot chứa lý do silent/ota/update không phải do người dùng bấm thủ công.",
+              loc: "Dịch vụ nguồn hệ thống (tự bảo vệ ngầm)",
+              prop: "ShutdownThread#reboot (filter silent/ota/update)" }
+          ]
         },
         {
+          id: "sys_util",
           title: "Tiện ích hệ thống",
           items: [
             { key: "app_share", name: "Chia sẻ riêng 1 ứng dụng (App Share)", tier: "ksu", sr: false,
@@ -994,9 +1187,10 @@
       id: "security",
       icon: "shield",
       title: "Bảo mật & Riêng tư",
-      brief: "StrongAuth 30 ngày, bỏ chặn chụp màn hình, chặn theo dõi Vivo, Launcher",
+      brief: "StrongAuth 30 ngày, Trộn PIN khóa, bỏ chặn chụp màn hình, chặn theo dõi, Launcher",
       sections: [
         {
+          id: "sec_lock",
           title: "Bảo mật & Màn hình khóa",
           items: [
             { key: "strongauth_72h", name: "Kéo dài hạn nhập mật khẩu lên 30 ngày", tier: "lsp", sr: false,
@@ -1004,6 +1198,11 @@
               desc: "Ghi đè các hàm thời hạn xác thực mạnh trong VivoLockSettingsStrongAuthImpl thành 30 ngày.",
               loc: "Màn hình khóa vân tay & khuôn mặt (áp dụng ngay)",
               prop: "VivoLockSettingsStrongAuthImpl#getBBK*Timeout = 30d" },
+            { key: "random_pin_pad", name: "Trộn bàn phím PIN màn hình khóa", tier: "lsp", sr: false, optKey: "random_pin_pad",
+              short: "Tự động đảo ngẫu nhiên vị trí 10 phím số 0–9 mỗi khi mở bàn phím PIN khóa máy (hỗ trợ cả VivoPinView, VivoPinViewComplex và AOSP), tùy chọn trộn lại khi nhập sai hoặc đổi định kỳ.",
+              desc: "Hoán vị đồng bộ {view.id, mDigit, text} theo song ánh 0–9 nghiêm ngặt và lưu nguyên mã phím gốc để khi tắt công tắc trả lại thứ tự 1–9, 0 an toàn tuyệt đối.",
+              loc: "Bàn phím nhập mã PIN màn hình khóa (bấm 'Tùy chỉnh chi tiết' bên dưới)",
+              prop: "VivoPinView / VivoPinViewComplex / KeyguardPINView" },
             { key: "disable_flag_secure", name: "Gỡ chặn chụp & quay màn hình", tier: "lsp", sr: false,
               short: "Cho phép chụp ảnh hoặc quay video màn hình trong ứng dụng ngân hàng, tab ẩn danh bị chặn đen màn hình và ẩn cảnh báo phát hiện quay màn hình của Android 15.",
               desc: "Bỏ cờ bảo mật cửa sổ WindowState#isSecureLocked và vô hiệu hóa callback phát hiện quay màn hình (ScreenRecordingCallbackController) trên Android 15.",
@@ -1012,6 +1211,7 @@
           ]
         },
         {
+          id: "sec_priv",
           title: "Quyền riêng tư & Tùy biến sâu",
           items: [
             { key: "vivo_privacy_control", name: "Chặn dịch vụ theo dõi & rác Vivo", tier: "ksu", sr: false,
@@ -1046,13 +1246,136 @@
   let gcPresent = false;
   let compInstalled = false;
   let compLspActive = false;
-  let liveInfo = { model: "", os: "", fps: "-", ota: "-" };
+  let znDenylistEnforce = false;
+  let liveInfo = { model: "", os: "", fps: "-", ota: "-", locale: "", bypassNodeOk: true };
   let activeCatId = null;
   let searchQuery = "";
   const state = {};
   const lists = {};
+  const opts = {
+    ui_lang: "auto",
+    sb_dt_left_action: "sleep",
+    sb_dt_right_action: "screenshot",
+    sb_dt_left_pkg: "",
+    sb_dt_right_pkg: "",
+    ai_btn_action: "notif_history",
+    ai_btn_pkg: "",
+    bypass_target_pct: "85",
+    bypass_resume_delta: "3",
+    bypass_cutoff_mode: "direct_drive",
+    pin_shuffle_wrong: "0",
+    pin_auto_shuffle_ms: "0",
+    headsup_mode: "island_only"
+  };
   let cachedUserApps = null;
   let pickerState = null;
+  let activeOptKey = null;
+
+  const I18N = window.O5_I18N || { LANG_META: {}, UI: { vi: {} }, CATS: {}, SECS: {}, FEATS: {} };
+  const SUPPORTED_LANGS = ["vi", "en", "ru", "zh", "zh-TW"];
+
+  try {
+    const savedLang = localStorage.getItem("o5hf_ui_lang");
+    if (savedLang && (savedLang === "auto" || SUPPORTED_LANGS.indexOf(savedLang) !== -1)) {
+      opts.ui_lang = savedLang;
+    }
+  } catch (e) {}
+
+  function mapLocaleToLang(raw) {
+    const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
+    if (!s) return "";
+    if (s.indexOf("vi") === 0) return "vi";
+    if (s.indexOf("ru") === 0 || s.indexOf("be") === 0 || s.indexOf("kk") === 0) return "ru";
+    if (s.indexOf("zh-tw") === 0 || s.indexOf("zh-hk") === 0 || s.indexOf("zh-mo") === 0 || s.indexOf("zh-hant") === 0) return "zh-TW";
+    if (s.indexOf("zh") === 0) return "zh";
+    if (s.indexOf("en") === 0) return "en";
+    return "en";
+  }
+
+  function detectSystemLang() {
+    const fromProp = mapLocaleToLang(liveInfo.locale);
+    if (fromProp) return fromProp;
+    const fromNav = mapLocaleToLang((navigator.languages && navigator.languages[0]) || navigator.language || "");
+    return fromNav || "en";
+  }
+
+  function activeLang() {
+    if (opts.ui_lang && SUPPORTED_LANGS.indexOf(opts.ui_lang) !== -1) return opts.ui_lang;
+    return detectSystemLang();
+  }
+
+  function tr(key, vars) {
+    const lang = activeLang();
+    const pack = (I18N.UI && I18N.UI[lang]) || (I18N.UI && I18N.UI.en) || (I18N.UI && I18N.UI.vi) || {};
+    const fb = (I18N.UI && I18N.UI.en) || (I18N.UI && I18N.UI.vi) || {};
+    let str = (pack[key] !== undefined) ? pack[key] : (fb[key] !== undefined ? fb[key] : key);
+    if (vars) {
+      Object.keys(vars).forEach((k) => {
+        str = str.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return str;
+  }
+
+  function getCatText(cat) {
+    const lang = activeLang();
+    const ov = I18N.CATS && I18N.CATS[lang] && I18N.CATS[lang][cat.id];
+    return {
+      title: (ov && ov.title) || cat.title,
+      brief: (ov && ov.brief) || cat.brief
+    };
+  }
+
+  function getSecTitle(sec) {
+    const lang = activeLang();
+    const ov = sec.id && I18N.SECS && I18N.SECS[lang] && I18N.SECS[lang][sec.id];
+    return ov || sec.title;
+  }
+
+  function getFeatText(item) {
+    const lang = activeLang();
+    const ov = I18N.FEATS && I18N.FEATS[lang] && I18N.FEATS[lang][item.key];
+    return {
+      name: (ov && ov.name) || item.name,
+      short: (ov && ov.short) || item.short,
+      desc: (ov && ov.desc) || item.desc,
+      loc: (ov && ov.loc) || item.loc,
+      listHint: (ov && ov.listHint) || item.listHint || "",
+      warn: (ov && ov.warn) || item.warn || ""
+    };
+  }
+
+  function applyStaticLabels() {
+    const lang = activeLang();
+    document.documentElement.lang = lang;
+    const meta = (I18N.LANG_META && I18N.LANG_META[lang]) || { native: "English", code: lang.toUpperCase() };
+    document.getElementById("langCode").textContent = tr("langBtnLabel", { lang: meta.native || meta.code });
+    document.getElementById("btnLang").setAttribute("aria-label", tr("langSheetTitle"));
+    document.getElementById("searchInput").placeholder = tr("searchPlaceholder");
+    document.getElementById("searchClear").setAttribute("aria-label", tr("clearAria"));
+    document.getElementById("btnInstallComp").textContent = tr("installApk");
+    document.getElementById("hdrCategories").textContent = tr("secCategories");
+    document.getElementById("hdrQuick").textContent = tr("secQuick");
+    document.getElementById("lblRefresh").textContent = tr("actRefresh");
+    document.getElementById("hintRefresh").textContent = tr("actRefreshHint");
+    document.getElementById("lblBackup").textContent = tr("actBackup");
+    document.getElementById("hintBackup").textContent = tr("actBackupHint");
+    document.getElementById("lblRestore").textContent = tr("actRestore");
+    document.getElementById("hintRestore").textContent = tr("actRestoreHint");
+    if (!resetArmed) {
+      document.getElementById("lblReset").textContent = tr("actReset");
+    }
+    document.getElementById("hintReset").textContent = tr("actResetHint");
+    document.getElementById("footNote").textContent = tr("footNote");
+    document.getElementById("btnBackLbl").textContent = tr("backLabel");
+    document.getElementById("pickerSearch").placeholder = tr("pickerSearchPh");
+    document.getElementById("pickerCustom").placeholder = tr("pickerCustomPh");
+    document.getElementById("pickerAddBtn").textContent = tr("pickerAdd");
+    document.getElementById("pickerClear").textContent = tr("pickerClear");
+    document.getElementById("pickerSave").textContent = tr("pickerSave");
+    document.getElementById("optSave").textContent = tr("optSave");
+    document.getElementById("langTitle").textContent = tr("langSheetTitle");
+  }
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -1065,7 +1388,7 @@
   function execRoot(cmd) {
     return new Promise((resolve, reject) => {
       if (typeof window.ksu === "undefined" || typeof window.ksu.exec !== "function") {
-        reject(new Error("Chỉ chạy trong WebUI của SukiSU / KernelSU / APatch / MMRL"));
+        reject(new Error(tr("toastNeedKsu")));
         return;
       }
       const cbName = "__o5cb_" + (++cbSeq) + "_" + Date.now();
@@ -1103,6 +1426,7 @@
 
   function buildFeatureRow(item) {
     const locked = isLocked(item);
+    const ft = getFeatText(item);
     const row = document.createElement("div");
     row.className = "feat-row";
 
@@ -1112,24 +1436,27 @@
 
     const title = document.createElement("div");
     title.className = "feat-title";
-    title.textContent = item.name;
-    if (item.warn) {
+    title.textContent = ft.name;
+    if (ft.warn) {
       const rp = document.createElement("span");
       rp.className = "risk-pill";
-      rp.textContent = "Lưu ý";
+      rp.textContent = tr("riskPill");
       title.appendChild(rp);
     }
 
     const sub = document.createElement("div");
     sub.className = "feat-sub";
     if (locked) {
-      sub.innerHTML = '<span class="lock-note">Khóa nút gạt do cài module gamecube_z9(CN)</span>';
+      const ln = document.createElement("span");
+      ln.className = "lock-note";
+      ln.textContent = tr("lockNote");
+      sub.appendChild(ln);
     } else {
-      sub.textContent = item.short;
+      sub.textContent = ft.short;
       if (item.sr) {
         const sr = document.createElement("span");
         sr.className = "sr-note";
-        sr.textContent = " · Soft Reboot";
+        sr.textContent = tr("srTag");
         sub.appendChild(sr);
       }
     }
@@ -1137,23 +1464,38 @@
     info.appendChild(title);
     info.appendChild(sub);
 
-    if (item.warn) {
+    if (ft.warn) {
       const w = document.createElement("div");
       w.className = "feat-warn";
-      w.textContent = item.warn;
+      w.textContent = ft.warn;
       info.appendChild(w);
     }
 
-    if (item.listKey) {
-      const pkgs = parseCsv(lists[item.listKey]);
-      const lb = document.createElement("button");
-      lb.className = "list-link";
-      lb.textContent = pkgs.length > 0 ? ("Danh sách ứng dụng (" + pkgs.length + ") ›") : "Chọn ứng dụng (Mặc định) ›";
-      lb.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openPicker(item);
-      });
-      info.appendChild(lb);
+    if (item.listKey || item.optKey) {
+      const lr = document.createElement("div");
+      lr.className = "link-row";
+      if (item.listKey) {
+        const pkgs = parseCsv(lists[item.listKey]);
+        const lb = document.createElement("button");
+        lb.className = "list-link";
+        lb.textContent = pkgs.length > 0 ? tr("listLinkCount", { n: pkgs.length }) : tr("listLinkDefault");
+        lb.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openPicker(item);
+        });
+        lr.appendChild(lb);
+      }
+      if (item.optKey) {
+        const ob = document.createElement("button");
+        ob.className = "list-link";
+        ob.textContent = tr("optLinkConfig");
+        ob.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openOptSheet(item.optKey);
+        });
+        lr.appendChild(ob);
+      }
+      info.appendChild(lr);
     }
 
     const sw = document.createElement("label");
@@ -1176,11 +1518,12 @@
   }
 
   function renderHome() {
+    applyStaticLabels();
     let totalOn = 0;
     ALL_ITEMS.forEach((i) => { if (state[i.key] === "1") totalOn++; });
-    document.getElementById("countBadge").textContent = totalOn + "/" + ALL_ITEMS.length + " đang bật";
+    document.getElementById("countBadge").textContent = tr("onCount", { on: totalOn, total: ALL_ITEMS.length });
     document.getElementById("subInfo").textContent =
-      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.1.0";
+      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.2.0";
 
     const dot = document.getElementById("statusDot");
     const sTitle = document.getElementById("statusTitle");
@@ -1189,25 +1532,41 @@
 
     if (!compInstalled) {
       dot.className = "dot warn";
-      sTitle.textContent = "Chưa cài OriginOS 5 Companion";
-      sMeta.textContent = "Cần APK đi kèm để chạy các tính năng LSPosed";
+      sTitle.textContent = tr("compMissingTitle");
+      sMeta.textContent = tr("compMissingMeta");
       btnInst.style.display = "inline-block";
     } else if (!compLspActive) {
       dot.className = "dot warn";
-      sTitle.textContent = "Chờ kích hoạt trong LSPosed";
-      sMeta.textContent = "Bật Companion (8 phạm vi đề xuất) rồi Soft Reboot";
+      sTitle.textContent = tr("compWaitTitle");
+      sMeta.textContent = tr("compWaitMeta");
       btnInst.style.display = "none";
     } else {
       dot.className = "dot";
-      sTitle.textContent = "Companion đang hoạt động";
-      sMeta.textContent = "Trần " + liveInfo.fps + " · OTA " + liveInfo.ota + (gcPresent ? " · Đồng bộ gamecube_z9" : "");
+      sTitle.textContent = tr("compActiveTitle");
+      sMeta.textContent = tr("compActiveMeta", {
+        fps: liveInfo.fps,
+        ota: liveInfo.ota === "__BLOCKED__" ? tr("otaBlocked") : liveInfo.ota,
+        gc: gcPresent ? tr("gcSyncedSuffix") : ""
+      });
       btnInst.style.display = "none";
+    }
+
+    const znWarn = document.getElementById("znDenyWarn");
+    if (znWarn) {
+      if (znDenylistEnforce) {
+        znWarn.style.display = "flex";
+        document.getElementById("znDenyTitle").textContent = tr("znDenyTitle");
+        document.getElementById("znDenyDesc").textContent = tr("znDenyDesc");
+      } else {
+        znWarn.style.display = "none";
+      }
     }
 
     const catWrap = document.getElementById("categoryList");
     catWrap.innerHTML = "";
     CATEGORIES.forEach((cat) => {
       const c = countCat(cat);
+      const ct = getCatText(cat);
       const row = document.createElement("div");
       row.className = "cat-row";
       row.innerHTML =
@@ -1215,8 +1574,8 @@
         '<div class="cat-body"><div class="cat-name"></div><div class="cat-brief"></div></div>' +
         '<div class="cat-right"><span>' + c.on + '/' + c.total + '</span>' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div>';
-      row.querySelector(".cat-name").textContent = cat.title;
-      row.querySelector(".cat-brief").textContent = cat.brief;
+      row.querySelector(".cat-name").textContent = ct.title;
+      row.querySelector(".cat-brief").textContent = ct.brief;
       row.addEventListener("click", () => openCategory(cat.id));
       catWrap.appendChild(row);
     });
@@ -1226,7 +1585,8 @@
     const cat = CATEGORIES.find((c) => c.id === activeCatId);
     if (!cat) return;
     const c = countCat(cat);
-    document.getElementById("detailTitle").textContent = cat.title;
+    const ct = getCatText(cat);
+    document.getElementById("detailTitle").textContent = ct.title;
     document.getElementById("detailStat").textContent = c.on + "/" + c.total;
 
     const wrap = document.getElementById("detailContent");
@@ -1234,7 +1594,7 @@
     cat.sections.forEach((sec) => {
       const hdr = document.createElement("div");
       hdr.className = "sec-hdr";
-      hdr.textContent = sec.title;
+      hdr.textContent = getSecTitle(sec);
       wrap.appendChild(hdr);
 
       const card = document.createElement("div");
@@ -1244,7 +1604,13 @@
         const fcmBtn = document.createElement("button");
         fcmBtn.className = "act-row primary";
         fcmBtn.disabled = busy;
-        fcmBtn.innerHTML = '<span>Kiểm tra &amp; Kích nhịp tim FCM</span><span class="act-hint">Chẩn đoán kết nối ›</span>';
+        const s1 = document.createElement("span");
+        s1.textContent = tr("fcmBtnTitle");
+        const s2 = document.createElement("span");
+        s2.className = "act-hint";
+        s2.textContent = tr("fcmBtnHint");
+        fcmBtn.appendChild(s1);
+        fcmBtn.appendChild(s2);
         fcmBtn.addEventListener("click", openFcmDiag);
         card.appendChild(fcmBtn);
       }
@@ -1266,16 +1632,21 @@
     resEl.innerHTML = "";
 
     const hits = ALL_ITEMS.filter((i) => {
-      const hay = (i.name + " " + i.short + " " + i.desc + " " + i.loc + " " + i.prop + " " + i.key).toLowerCase();
+      const ft = getFeatText(i);
+      const hay = (ft.name + " " + ft.short + " " + ft.desc + " " + ft.loc + " " +
+        i.name + " " + i.short + " " + i.prop + " " + i.key).toLowerCase();
       return hay.indexOf(q) !== -1;
     });
     if (hits.length === 0) {
-      resEl.innerHTML = '<div class="empty">Không có tính năng nào khớp với "' + q.replace(/</g, "&lt;") + '"</div>';
+      const emp = document.createElement("div");
+      emp.className = "empty";
+      emp.textContent = tr("searchEmpty", { q: q });
+      resEl.appendChild(emp);
       return;
     }
     const hdr = document.createElement("div");
     hdr.className = "sec-hdr";
-    hdr.textContent = "Kết quả (" + hits.length + ")";
+    hdr.textContent = tr("searchResults", { n: hits.length });
     resEl.appendChild(hdr);
 
     const card = document.createElement("div");
@@ -1307,10 +1678,10 @@
   }
 
   function openInfoSheet(item) {
-    document.getElementById("infoTitle").textContent = item.name;
-    const tierLabel = item.tier === "ksu" ? "KernelSU (Hệ thống · 0 MB RAM)"
-      : item.tier === "lsp" ? "LSPosed (OriginOS 5 Companion)"
-      : "Kết hợp KernelSU + Companion LSPosed";
+    const ft = getFeatText(item);
+    document.getElementById("infoTitle").textContent = ft.name;
+    const tierLabel = item.tier === "ksu" ? tr("tierKsu")
+      : item.tier === "lsp" ? tr("tierLsp") : tr("tierBoth");
     const body = document.getElementById("infoBody");
     body.innerHTML = "";
     const addBlock = (lbl, val, isCode, isWarn) => {
@@ -1327,14 +1698,14 @@
       d.appendChild(v);
       body.appendChild(d);
     };
-    addBlock("Mô tả", item.desc, false, false);
-    addBlock("Vị trí trong máy", item.loc, false, false);
+    addBlock(tr("lblDesc"), ft.desc, false, false);
+    addBlock(tr("lblLoc"), ft.loc, false, false);
     if (isLocked(item)) {
-      addBlock("Trạng thái đồng bộ", "Khóa nút gạt do cài module gamecube_z9(CN) — tự động tuân theo cài đặt trong WebUI gamecube_z9(CN).", false, false);
+      addBlock(tr("lblSync"), tr("lockDesc"), false, false);
     }
-    if (item.warn) addBlock("Cảnh báo", item.warn, false, true);
-    addBlock("Cơ chế chạy", tierLabel + (item.sr ? " · Cần Soft Reboot để ăn đủ" : " · Có hiệu lực ngay"), false, false);
-    addBlock("Thông số kỹ thuật", item.prop, true, false);
+    if (ft.warn) addBlock(tr("lblWarn"), ft.warn, false, true);
+    addBlock(tr("lblEngine"), tierLabel + (item.sr ? tr("engineSr") : tr("engineInstant")), false, false);
+    addBlock(tr("lblSpec"), item.prop, true, false);
     document.getElementById("infoSheet").classList.add("show");
   }
 
@@ -1342,15 +1713,273 @@
     document.getElementById("infoSheet").classList.remove("show");
   }
 
+  function openLangSheet() {
+    document.getElementById("langTitle").textContent = tr("langSheetTitle");
+    const body = document.getElementById("langBody");
+    body.innerHTML = "";
+    const detected = detectSystemLang();
+    const detectedName = (I18N.LANG_META[detected] && I18N.LANG_META[detected].native) || detected;
+    const choices = [
+      { val: "auto", name: tr("langAutoTitle"), sub: tr("langAutoSub", { lang: detectedName }) },
+      { val: "vi",   name: "Tiếng Việt", sub: "Vietnamese" },
+      { val: "en",   name: "English",    sub: "English" },
+      { val: "ru",   name: "Русский",    sub: "Russian" },
+      { val: "zh",    name: "简体中文",    sub: "Simplified Chinese" },
+      { val: "zh-TW", name: "繁體中文",    sub: "Traditional Chinese" }
+    ];
+    choices.forEach((ch) => {
+      const row = document.createElement("div");
+      row.className = "lang-item";
+      const left = document.createElement("div");
+      const n = document.createElement("div");
+      n.className = "lang-item-name";
+      n.textContent = ch.name;
+      const s = document.createElement("div");
+      s.className = "lang-item-sub";
+      s.textContent = ch.sub;
+      left.appendChild(n);
+      left.appendChild(s);
+      const ck = document.createElement("div");
+      ck.className = "lang-check";
+      ck.textContent = (opts.ui_lang === ch.val) ? "✓" : "";
+      row.appendChild(left);
+      row.appendChild(ck);
+      row.addEventListener("click", () => selectLanguage(ch.val));
+      body.appendChild(row);
+    });
+    document.getElementById("langSheet").classList.add("show");
+  }
+
+  function closeLangSheet() {
+    document.getElementById("langSheet").classList.remove("show");
+  }
+
+  async function selectLanguage(val) {
+    opts.ui_lang = val;
+    try { localStorage.setItem("o5hf_ui_lang", val); } catch (e) {}
+    closeLangSheet();
+    renderAll();
+    const dispName = val === "auto"
+      ? tr("langAutoTitle")
+      : ((I18N.LANG_META[val] && I18N.LANG_META[val].native) || val);
+    showToast(tr("toastLangChanged", { lang: dispName }));
+    try {
+      await execRoot("sh " + CTL + " set_opt ui_lang " + val);
+    } catch (e) {}
+  }
+
+  function makeSelect(id, options, currentVal) {
+    const sel = document.createElement("select");
+    sel.className = "opt-select";
+    sel.id = id;
+    options.forEach((o) => {
+      const op = document.createElement("option");
+      op.value = o.val;
+      op.textContent = o.label;
+      if (String(currentVal) === String(o.val)) op.selected = true;
+      sel.appendChild(op);
+    });
+    return sel;
+  }
+
+  function openOptSheet(optKey) {
+    activeOptKey = optKey;
+    document.getElementById("optTitle").textContent = tr("optTitle_" + optKey);
+    const body = document.getElementById("optBody");
+    body.innerHTML = "";
+
+    const addGroup = (labelText, el) => {
+      const g = document.createElement("div");
+      g.className = "opt-group";
+      const l = document.createElement("label");
+      l.className = "opt-lbl";
+      l.textContent = labelText;
+      g.appendChild(l);
+      g.appendChild(el);
+      body.appendChild(g);
+      return l;
+    };
+
+    if (optKey === "status_bar_double_tap") {
+      const acts = ["sleep", "screenshot", "screen_record", "flashlight", "launch_app", "none"].map((a) => ({
+        val: a, label: tr("act_" + a)
+      }));
+      const lSel = makeSelect("opt_sb_left", acts, opts.sb_dt_left_action);
+      addGroup(tr("optSbLeft"), lSel);
+      const lPkg = document.createElement("input");
+      lPkg.type = "text";
+      lPkg.id = "opt_sb_left_pkg";
+      lPkg.className = "search-input";
+      lPkg.style.padding = "0 12px";
+      lPkg.style.marginTop = "8px";
+      lPkg.placeholder = tr("optPkgPlaceholder");
+      lPkg.value = opts.sb_dt_left_pkg || "";
+      lPkg.style.display = (lSel.value === "launch_app") ? "block" : "none";
+      lSel.parentNode.appendChild(lPkg);
+      lSel.addEventListener("change", () => { lPkg.style.display = (lSel.value === "launch_app") ? "block" : "none"; });
+
+      const rSel = makeSelect("opt_sb_right", acts, opts.sb_dt_right_action);
+      addGroup(tr("optSbRight"), rSel);
+      const rPkg = document.createElement("input");
+      rPkg.type = "text";
+      rPkg.id = "opt_sb_right_pkg";
+      rPkg.className = "search-input";
+      rPkg.style.padding = "0 12px";
+      rPkg.style.marginTop = "8px";
+      rPkg.placeholder = tr("optPkgPlaceholder");
+      rPkg.value = opts.sb_dt_right_pkg || "";
+      rPkg.style.display = (rSel.value === "launch_app") ? "block" : "none";
+      rSel.parentNode.appendChild(rPkg);
+      rSel.addEventListener("change", () => { rPkg.style.display = (rSel.value === "launch_app") ? "block" : "none"; });
+    } else if (optKey === "ai_button_custom") {
+      const acts = ["notif_history", "settings", "wifi", "bluetooth", "apps", "dev_options", "battery", "custom_app"].map((a) => ({
+        val: a, label: tr("ai_" + a)
+      }));
+      const aSel = makeSelect("opt_ai_action", acts, opts.ai_btn_action);
+      addGroup(tr("optAiAction"), aSel);
+      const aPkg = document.createElement("input");
+      aPkg.type = "text";
+      aPkg.id = "opt_ai_pkg";
+      aPkg.className = "search-input";
+      aPkg.style.padding = "0 12px";
+      aPkg.style.marginTop = "8px";
+      aPkg.placeholder = tr("optPkgPlaceholder");
+      aPkg.value = opts.ai_btn_pkg || "";
+      aPkg.style.display = (aSel.value === "custom_app") ? "block" : "none";
+      aSel.parentNode.appendChild(aPkg);
+      aSel.addEventListener("change", () => { aPkg.style.display = (aSel.value === "custom_app") ? "block" : "none"; });
+    } else if (optKey === "auto_bypass_charge") {
+      if (!liveInfo.bypassNodeOk) {
+        const w = document.createElement("div");
+        w.className = "feat-warn";
+        w.style.marginBottom = "12px";
+        w.textContent = tr("optBypassNodeWarn");
+        body.appendChild(w);
+      }
+      const tRng = document.createElement("input");
+      tRng.type = "range"; tRng.min = "20"; tRng.max = "100"; tRng.step = "1";
+      tRng.id = "opt_bypass_target"; tRng.className = "opt-range";
+      tRng.value = opts.bypass_target_pct || "85";
+      const tLbl = addGroup(tr("optBypassTarget", { v: tRng.value }), tRng);
+      tRng.addEventListener("input", () => { tLbl.textContent = tr("optBypassTarget", { v: tRng.value }); });
+
+      const dRng = document.createElement("input");
+      dRng.type = "range"; dRng.min = "1"; dRng.max = "10"; dRng.step = "1";
+      dRng.id = "opt_bypass_delta"; dRng.className = "opt-range";
+      dRng.value = opts.bypass_resume_delta || "3";
+      const dLbl = addGroup(tr("optBypassDelta", { v: dRng.value }), dRng);
+      dRng.addEventListener("input", () => { dLbl.textContent = tr("optBypassDelta", { v: dRng.value }); });
+
+      const mSel = makeSelect("opt_bypass_mode", [
+        { val: "direct_drive", label: tr("optBypassDirect") },
+        { val: "input_suspend", label: tr("optBypassSuspend") }
+      ], opts.bypass_cutoff_mode);
+      addGroup(tr("optBypassMode"), mSel);
+    } else if (optKey === "random_pin_pad") {
+      const row = document.createElement("div");
+      row.className = "opt-row-sw";
+      const sp = document.createElement("span");
+      sp.style.fontSize = "14px";
+      sp.textContent = tr("optPinWrong");
+      const sw = document.createElement("label");
+      sw.className = "switch";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.id = "opt_pin_wrong";
+      cb.checked = opts.pin_shuffle_wrong === "1";
+      const sl = document.createElement("span");
+      sl.className = "slider";
+      sw.appendChild(cb); sw.appendChild(sl);
+      row.appendChild(sp); row.appendChild(sw);
+      body.appendChild(row);
+
+      const msSel = makeSelect("opt_pin_ms", [
+        { val: "0", label: tr("optPinOff") },
+        { val: "1000", label: "1.0s" },
+        { val: "1500", label: "1.5s" },
+        { val: "2000", label: "2.0s" },
+        { val: "2500", label: "2.5s" },
+        { val: "3000", label: "3.0s" }
+      ], opts.pin_auto_shuffle_ms);
+      const wrap = document.createElement("div");
+      wrap.style.marginTop = "14px";
+      body.appendChild(wrap);
+      const l = document.createElement("label");
+      l.className = "opt-lbl";
+      l.textContent = tr("optPinAutoMs");
+      wrap.appendChild(l);
+      wrap.appendChild(msSel);
+    } else if (optKey === "headsup_block") {
+      const mSel = makeSelect("opt_headsup_mode", [
+        { val: "island_only", label: tr("optHeadsupIslandOnly") },
+        { val: "per_app", label: tr("optHeadsupPerApp") },
+        { val: "both", label: tr("optHeadsupBoth") }
+      ], opts.headsup_mode || "island_only");
+      addGroup(tr("optHeadsupMode"), mSel);
+      const hint = document.createElement("div");
+      hint.style.fontSize = "12.5px";
+      hint.style.color = "var(--muted)";
+      hint.style.lineHeight = "1.45";
+      hint.textContent = tr("optHeadsupHint");
+      body.appendChild(hint);
+    }
+    document.getElementById("optSheet").classList.add("show");
+  }
+
+  function closeOptSheet() {
+    document.getElementById("optSheet").classList.remove("show");
+    activeOptKey = null;
+  }
+
+  async function saveActiveOptSheet() {
+    if (!activeOptKey) return;
+    const pairs = [];
+    const cleanPkg = (s) => (s || "").trim().replace(/[^a-zA-Z0-9._/$:-]/g, "");
+    if (activeOptKey === "status_bar_double_tap") {
+      pairs.push(["sb_dt_left_action", document.getElementById("opt_sb_left").value]);
+      pairs.push(["sb_dt_right_action", document.getElementById("opt_sb_right").value]);
+      pairs.push(["sb_dt_left_pkg", cleanPkg(document.getElementById("opt_sb_left_pkg").value)]);
+      pairs.push(["sb_dt_right_pkg", cleanPkg(document.getElementById("opt_sb_right_pkg").value)]);
+    } else if (activeOptKey === "ai_button_custom") {
+      pairs.push(["ai_btn_action", document.getElementById("opt_ai_action").value]);
+      pairs.push(["ai_btn_pkg", cleanPkg(document.getElementById("opt_ai_pkg").value)]);
+    } else if (activeOptKey === "auto_bypass_charge") {
+      pairs.push(["bypass_target_pct", document.getElementById("opt_bypass_target").value]);
+      pairs.push(["bypass_resume_delta", document.getElementById("opt_bypass_delta").value]);
+      pairs.push(["bypass_cutoff_mode", document.getElementById("opt_bypass_mode").value]);
+    } else if (activeOptKey === "random_pin_pad") {
+      pairs.push(["pin_shuffle_wrong", document.getElementById("opt_pin_wrong").checked ? "1" : "0"]);
+      pairs.push(["pin_auto_shuffle_ms", document.getElementById("opt_pin_ms").value]);
+    } else if (activeOptKey === "headsup_block") {
+      pairs.push(["headsup_mode", document.getElementById("opt_headsup_mode").value]);
+    }
+    setBusy(true);
+    try {
+      for (let i = 0; i < pairs.length; i++) {
+        const k = pairs[i][0];
+        const v = pairs[i][1];
+        await execRoot("sh " + CTL + " set_opt " + k + " '" + v + "'");
+        opts[k] = v;
+      }
+      closeOptSheet();
+      showToast(tr("toastOptSaved"));
+    } catch (e) {
+      showToast(tr("toastErr", { msg: e.message }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function openPicker(item) {
+    const ft = getFeatText(item);
     const selected = new Set(parseCsv(lists[item.listKey]));
     pickerState = { item: item, selected: selected, filter: "" };
-    document.getElementById("pickerTitle").textContent = item.name;
-    document.getElementById("pickerHint").textContent = item.listHint || "";
+    document.getElementById("pickerTitle").textContent = ft.name;
+    document.getElementById("pickerHint").textContent = ft.listHint || "";
     document.getElementById("pickerSearch").value = "";
     document.getElementById("pickerCustom").value = "";
     document.getElementById("pickerSheet").classList.add("show");
-    document.getElementById("pickerList").innerHTML = '<div class="empty">Đang tải danh sách ứng dụng...</div>';
+    document.getElementById("pickerList").innerHTML = '<div class="empty"></div>';
+    document.getElementById("pickerList").firstChild.textContent = tr("pickerLoading");
 
     if (cachedUserApps === null) {
       try {
@@ -1377,7 +2006,10 @@
     }).filter((p) => !q || p.toLowerCase().indexOf(q) !== -1);
 
     if (sorted.length === 0) {
-      listEl.innerHTML = '<div class="empty">Chưa có ứng dụng nào. Nhập package thủ công ở trên.</div>';
+      const emp = document.createElement("div");
+      emp.className = "empty";
+      emp.textContent = tr("pickerEmpty");
+      listEl.appendChild(emp);
       return;
     }
     sorted.forEach((pkg) => {
@@ -1416,10 +2048,11 @@
     setBusy(true);
     try {
       const out = await execRoot("sh " + CTL + " status");
-      liveInfo = { model: "", os: "", fps: "-", ota: "-" };
+      liveInfo = { model: "", os: "", fps: "-", ota: "-", locale: "", bypassNodeOk: true };
       gcPresent = false;
       compInstalled = false;
       compLspActive = false;
+      znDenylistEnforce = false;
       out.split(/\r?\n/).forEach((line) => {
         const idx = line.indexOf("=");
         if (idx <= 0) return;
@@ -1427,16 +2060,26 @@
         const v = line.slice(idx + 1).trim();
         if (k === "DEVICE_MODEL") liveInfo.model = v;
         else if (k === "OS_DISPLAY") liveInfo.os = v;
+        else if (k === "SYSTEM_LOCALE") liveInfo.locale = v;
+        else if (k === "BYPASS_NODE_OK") liveInfo.bypassNodeOk = (v === "1");
         else if (k === "LIVE_FPS_MAX") liveInfo.fps = v ? (v + "Hz") : "-";
-        else if (k === "LIVE_OTA_VER") liveInfo.ota = v.endsWith(".999") ? "đã chặn" : (v || "-");
+        else if (k === "LIVE_OTA_VER") liveInfo.ota = v.endsWith(".999") ? "__BLOCKED__" : (v || "-");
         else if (k === "GC_MOD_PRESENT") gcPresent = (v === "1");
         else if (k === "COMPANION_INSTALLED") compInstalled = (v === "1");
         else if (k === "COMPANION_LSP_ACTIVE") compLspActive = (v === "1");
+        else if (k === "ZN_DENYLIST_ENFORCE") znDenylistEnforce = (v === "1");
         else if (k.startsWith("FEAT_")) state[k.slice(5)] = v;
         else if (k.startsWith("LIST_")) lists[k.slice(5)] = v;
+        else if (k.startsWith("OPT_")) {
+          const ok = k.slice(4);
+          opts[ok] = v;
+          if (ok === "ui_lang") {
+            try { localStorage.setItem("o5hf_ui_lang", v); } catch (e) {}
+          }
+        }
       });
       renderAll();
-      if (!silent) showToast("Đã làm mới trạng thái");
+      if (!silent) showToast(tr("toastRefreshed"));
     } catch (e) {
       document.getElementById("subInfo").textContent = e.message;
       renderAll();
@@ -1449,25 +2092,32 @@
   async function onToggle(item, inp) {
     if (isLocked(item)) {
       inp.checked = state[item.key] === "1";
-      showToast("Đã khóa do cài module gamecube_z9(CN)");
+      showToast(tr("toastLocked"));
       return;
     }
     const val = inp.checked ? "1" : "0";
+    const ft = getFeatText(item);
     setBusy(true);
     try {
       await execRoot("sh " + CTL + " set " + item.key + " " + val);
       state[item.key] = val;
       await refreshStatus(true);
-      showToast((val === "1" ? "Đã bật: " : "Đã tắt: ") + item.name + (item.sr ? " (cần Soft Reboot)" : ""));
+      showToast(tr(val === "1" ? "toastOn" : "toastOff", { name: ft.name }) + (item.sr ? tr("toastNeedSr") : ""));
     } catch (e) {
       inp.checked = !inp.checked;
-      showToast("Lỗi: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
       setBusy(false);
     }
   }
 
   // Event bindings
   document.getElementById("btnBack").addEventListener("click", goHome);
+  document.getElementById("btnLang").addEventListener("click", openLangSheet);
+  document.getElementById("langClose").addEventListener("click", closeLangSheet);
+  document.getElementById("langSheet").addEventListener("click", (e) => { if (e.target.id === "langSheet") closeLangSheet(); });
+  document.getElementById("optClose").addEventListener("click", closeOptSheet);
+  document.getElementById("optSheet").addEventListener("click", (e) => { if (e.target.id === "optSheet") closeOptSheet(); });
+  document.getElementById("optSave").addEventListener("click", saveActiveOptSheet);
   document.getElementById("infoClose").addEventListener("click", closeInfoSheet);
   document.getElementById("infoSheet").addEventListener("click", (e) => { if (e.target.id === "infoSheet") closeInfoSheet(); });
   document.getElementById("pickerClose").addEventListener("click", closePicker);
@@ -1482,7 +2132,7 @@
     if (!pickerState) return;
     const raw = document.getElementById("pickerCustom").value.trim().replace(/[^a-zA-Z0-9._-]/g, "");
     if (!raw || raw.indexOf(".") === -1) {
-      showToast("Tên gói không hợp lệ (VD: com.zing.zalo)");
+      showToast(tr("toastBadPkg"));
       return;
     }
     pickerState.selected.add(raw);
@@ -1505,9 +2155,9 @@
       lists[lk] = csv;
       closePicker();
       renderAll();
-      showToast("Đã lưu danh sách (" + sz + " app)");
+      showToast(tr("toastListSaved", { n: sz }));
     } catch (e) {
-      showToast("Lỗi lưu danh sách: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
     } finally {
       setBusy(false);
     }
@@ -1518,9 +2168,9 @@
     try {
       await execRoot("sh " + CTL + " install_companion");
       await refreshStatus(true);
-      showToast("Đã cài OriginOS 5 Companion");
+      showToast(tr("toastCompInstalled"));
     } catch (e) {
-      showToast("Lỗi cài APK: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
       setBusy(false);
     }
   });
@@ -1528,28 +2178,27 @@
   let resetArmTimer = null;
   let resetArmed = false;
   document.getElementById("btnReset").addEventListener("click", async () => {
-    const btn = document.getElementById("btnReset");
-    const spanTitle = btn.querySelector("span");
+    const spanTitle = document.getElementById("lblReset");
     if (!resetArmed) {
       resetArmed = true;
-      spanTitle.textContent = "Bấm lần nữa để xác nhận tắt hết";
+      spanTitle.textContent = tr("actResetConfirm");
       clearTimeout(resetArmTimer);
       resetArmTimer = setTimeout(() => {
         resetArmed = false;
-        spanTitle.textContent = "Tắt toàn bộ về mặc định gốc";
+        spanTitle.textContent = tr("actReset");
       }, 4000);
       return;
     }
     clearTimeout(resetArmTimer);
     resetArmed = false;
-    spanTitle.textContent = "Tắt toàn bộ về mặc định gốc";
+    spanTitle.textContent = tr("actReset");
     setBusy(true);
     try {
       await execRoot("sh " + CTL + " reset");
       await refreshStatus(true);
-      showToast("Đã tắt toàn bộ về mặc định gốc");
+      showToast(tr("toastResetDone"));
     } catch (e) {
-      showToast("Lỗi: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
       setBusy(false);
     }
   });
@@ -1565,7 +2214,7 @@
 
   function renderFcmSheet(raw, kickSummary) {
     const kv = parseKvLines(raw);
-    document.getElementById("infoTitle").textContent = "Chẩn đoán & Kích nhịp tim FCM";
+    document.getElementById("infoTitle").textContent = tr("fcmSheetTitle");
     const body = document.getElementById("infoBody");
     body.innerHTML = "";
     const addBlock = (lbl, val, isCode) => {
@@ -1583,12 +2232,12 @@
     };
     const conn = kv.FCM_CONNECTED || "disconnected";
     const isUp = conn.indexOf("connected=") === 0;
-    addBlock("Trạng thái kết nối Google FCM", isUp ? ("Đang kết nối · " + conn.slice(10)) : "Chưa kết nối / đang ngủ", true);
-    addBlock("Nhịp tim hiện tại (Heartbeat)", kv.FCM_HEARTBEAT || "Không rõ", true);
+    addBlock(tr("fcmConnLbl"), isUp ? tr("fcmConnUp", { host: conn.slice(10) }) : tr("fcmConnDown"), true);
+    addBlock(tr("fcmHbLbl"), kv.FCM_HEARTBEAT || tr("fcmHbUnknown"), true);
     const sCnt = parseInt(kv.FCM_STOPPED_COUNT || "0", 10) || 0;
-    addBlock("Ứng dụng chat đang bị dừng cứng (stopped=true)", sCnt > 0 ? (sCnt + " app: " + (kv.FCM_STOPPED_PKGS || "")) : "0 app (tất cả sẵn sàng nhận push)", false);
+    addBlock(tr("fcmStoppedLbl"), sCnt > 0 ? tr("fcmStoppedSome", { n: sCnt, pkgs: kv.FCM_STOPPED_PKGS || "" }) : tr("fcmStoppedZero"), false);
     if (kickSummary) {
-      addBlock("Kết quả kích vừa chạy", kickSummary, true);
+      addBlock(tr("fcmKickResLbl"), kickSummary, true);
     }
     const btnWrap = document.createElement("div");
     btnWrap.style.marginTop = "14px";
@@ -1596,19 +2245,19 @@
     btnWrap.style.gap = "10px";
     const btnKick = document.createElement("button");
     btnKick.className = "btn-pill primary";
-    btnKick.textContent = "Kích nhịp tim & Mở dừng app";
+    btnKick.textContent = tr("fcmKickBtn");
     btnKick.addEventListener("click", async () => {
       btnKick.disabled = true;
-      btnKick.textContent = "Đang kích...";
+      btnKick.textContent = tr("fcmKicking");
       try {
         const out = await execRoot("sh " + CTL + " fcm_kick");
         const firstLine = (out.split(/\r?\n/)[0] || "").trim();
         renderFcmSheet(out, firstLine);
-        showToast("Đã kích nhịp tim FCM");
+        showToast(tr("toastFcmKicked"));
       } catch (e) {
-        showToast("Lỗi kích FCM: " + e.message);
+        showToast(tr("toastErr", { msg: e.message }));
         btnKick.disabled = false;
-        btnKick.textContent = "Kích nhịp tim & Mở dừng app";
+        btnKick.textContent = tr("fcmKickBtn");
       }
     });
     btnWrap.appendChild(btnKick);
@@ -1622,7 +2271,7 @@
       const out = await execRoot("sh " + CTL + " fcm_diag");
       renderFcmSheet(out, "");
     } catch (e) {
-      showToast("Lỗi kiểm tra FCM: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
     } finally {
       setBusy(false);
     }
@@ -1632,9 +2281,9 @@
     setBusy(true);
     try {
       await execRoot("sh " + CTL + " backup");
-      showToast("Đã sao lưu vào Download/OriginOS5_Hidden_Features_backup.conf");
+      showToast(tr("toastBackedUp"));
     } catch (e) {
-      showToast("Lỗi sao lưu: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
     } finally {
       setBusy(false);
     }
@@ -1646,9 +2295,9 @@
       const out = await execRoot("sh " + CTL + " restore");
       await refreshStatus(true);
       const m = out.match(/OK:restored=(\d+)/);
-      showToast("Đã khôi phục cấu hình (" + (m ? m[1] : "xong") + " mục)");
+      showToast(tr("toastRestored", { n: m ? m[1] : "OK" }));
     } catch (e) {
-      showToast("Lỗi khôi phục: " + e.message);
+      showToast(tr("toastErr", { msg: e.message }));
       setBusy(false);
     }
   });
