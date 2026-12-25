@@ -3,8 +3,10 @@ package com.haicu256.originos5.companion.hooks;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.ComponentInfo;
 import android.content.pm.ResolveInfo;
 import android.os.Binder;
@@ -22,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -108,7 +111,18 @@ public final class FcmAndKeepAliveHooks {
         count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.FreezeStateHelperImpl", "requestFrozen", new StealthFreezeGuardHook());
 
         // 8. Selective Recents Stealth Keep Alive: swipe removes card WITHOUT killing process
-        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.ActivityManagerService", "removeTaskIfKillNeeded", new RecentsStealthRemoveTaskHook());
+        RecentsStealthRemoveTaskHook removeTaskHook = new RecentsStealthRemoveTaskHook();
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.ActivityManagerService", "removeTaskIfKillNeeded", removeTaskHook);
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.wm.ActivityTaskManagerService", "removeTaskIfKillNeeded", removeTaskHook);
+        StealthSupervisorTaskHook supTaskHook = new StealthSupervisorTaskHook();
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.wm.ActivityTaskSupervisor", "removeTask", supTaskHook);
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.wm.ActivityTaskSupervisor", "cleanUpRemovedTask", supTaskHook);
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.ActivityManagerService", "killBackgroundProcesses", new StealthKillBgHook());
+        StealthForceStopGuardHook stealthFsHook = new StealthForceStopGuardHook();
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.ActivityManagerService", "forceStopPackage", stealthFsHook);
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.ActivityManagerService", "forceStopPackageWithMode", stealthFsHook);
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.ActivityManagerService", "forceStopPackageWithoutCancelNotification", stealthFsHook);
+        count += SystemSecurityHooks.hookAll(cl, "com.android.server.am.VivoAmsImpl", "forceStopPackageByRms", stealthFsHook);
 
         // 9. Zero-GMS-hook Heartbeat Clamp inside system_server AlarmManagerService#setImpl
         //    (clamps GMS GCM_HB_ALARM / GCM_CONN_ALARM without ever injecting into com.google.android.gms!)
@@ -487,6 +501,32 @@ public final class FcmAndKeepAliveHooks {
         }
     }
 
+    static String extractTaskPackage(Object task) {
+        if (task == null) return null;
+        try {
+            Object realAct = XposedHelpers.getObjectField(task, "realActivity");
+            if (realAct instanceof ComponentName) {
+                String p = ((ComponentName) realAct).getPackageName();
+                if (p != null && !p.isEmpty()) return p;
+            }
+            Object origAct = XposedHelpers.getObjectField(task, "origActivity");
+            if (origAct instanceof ComponentName) {
+                String p = ((ComponentName) origAct).getPackageName();
+                if (p != null && !p.isEmpty()) return p;
+            }
+            Object baseIntent = XposedHelpers.getObjectField(task, "intent");
+            if (baseIntent instanceof Intent) {
+                Intent in = (Intent) baseIntent;
+                if (in.getComponent() != null && in.getComponent().getPackageName() != null) {
+                    return in.getComponent().getPackageName();
+                }
+                if (in.getPackage() != null) return in.getPackage();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static final class RecentsStealthRemoveTaskHook extends XC_MethodHook {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) {
@@ -502,27 +542,131 @@ public final class FcmAndKeepAliveHooks {
             }
         }
 
-        private String resolvePackageForTask(Object ams, int taskId) {
+        private String resolvePackageForTask(Object host, int taskId) {
             try {
-                Object atm = XposedHelpers.getObjectField(ams, "mActivityTaskManager");
-                if (atm == null) return null;
-                Object root = XposedHelpers.getObjectField(atm, "mRootWindowContainer");
+                if (host == null) return null;
+                Object root = null;
+                try {
+                    root = XposedHelpers.getObjectField(host, "mRootWindowContainer");
+                } catch (Throwable ignored) {}
+                if (root == null) {
+                    Object atm = XposedHelpers.getObjectField(host, "mActivityTaskManager");
+                    if (atm != null) {
+                        root = XposedHelpers.getObjectField(atm, "mRootWindowContainer");
+                    }
+                }
                 if (root == null) return null;
                 Object task = XposedHelpers.callMethod(root, "anyTaskForId", Integer.valueOf(taskId));
-                if (task == null) return null;
-                Object baseIntent = XposedHelpers.getObjectField(task, "intent");
-                if (baseIntent instanceof Intent) {
-                    Intent in = (Intent) baseIntent;
-                    if (in.getComponent() != null) return in.getComponent().getPackageName();
-                    if (in.getPackage() != null) return in.getPackage();
-                }
-                Object realAct = XposedHelpers.getObjectField(task, "realActivity");
-                if (realAct instanceof android.content.ComponentName) {
-                    return ((android.content.ComponentName) realAct).getPackageName();
-                }
+                return extractTaskPackage(task);
             } catch (Throwable ignored) {
             }
             return null;
+        }
+    }
+
+    private static final class StealthSupervisorTaskHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (!ConfigStore.isEnabled("recents_stealth", false)) return;
+            if (param.args == null || param.args.length < 2) return;
+            if (!Boolean.TRUE.equals(param.args[1])) return;
+            Set<String> protectedPkgs = ConfigStore.getPkgList("recents_stealth_pkgs", null);
+            if (protectedPkgs.isEmpty()) return;
+            String pkg = extractTaskPackage(param.args[0]);
+            if (pkg != null && protectedPkgs.contains(pkg)) {
+                // Keep removeFromRecents intact (card disappears), only suppress process kill
+                param.args[1] = Boolean.FALSE;
+            }
+        }
+    }
+
+    private static final class StealthKillBgHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (!ConfigStore.isEnabled("recents_stealth", false)) return;
+            if (param.args == null || param.args.length < 1 || !(param.args[0] instanceof String)) return;
+            String pkg = (String) param.args[0];
+            if (ConfigStore.getPkgList("recents_stealth_pkgs", null).contains(pkg)) {
+                param.setResult(null);
+            }
+        }
+    }
+
+    private static final class StealthForceStopGuardHook extends XC_MethodHook {
+        private static boolean isRecentsOrCleanerCaller(String callerPkg) {
+            if (callerPkg == null) return false;
+            return "com.vivo.upslide".equals(callerPkg)
+                    || "com.bbk.launcher2".equals(callerPkg)
+                    || "com.vivo.sps".equals(callerPkg)
+                    || "com.vivo.pem".equals(callerPkg)
+                    || "com.vivo.abe".equals(callerPkg)
+                    || "com.iqoo.secure".equals(callerPkg);
+        }
+
+        private static boolean isStealthBlockReason(String reason) {
+            if (reason == null || reason.isEmpty()) return false;
+            String r = reason.toLowerCase(Locale.ROOT);
+            if (r.contains("settings") || r.contains("install") || r.contains("uninstall")
+                    || r.contains("shell") || r.contains("crash") || r.contains("anr")) {
+                return false;
+            }
+            return r.contains("single-cleaner")
+                    || r.contains("one-key")
+                    || r.contains("onekey")
+                    || r.contains("recents")
+                    || r.contains("swipe")
+                    || r.contains("speedup")
+                    || r.contains("upslide")
+                    || r.contains("remove task")
+                    || r.contains("removetask")
+                    || r.contains("cleaner")
+                    || r.contains("rms")
+                    || r.contains("pem");
+        }
+
+        private static String resolveCallingPkg(Object host) {
+            if (host == null) return null;
+            int pid = Binder.getCallingPid();
+            if (pid <= 0) return null;
+            try {
+                Object ams = host;
+                if (!host.getClass().getName().endsWith("ActivityManagerService")) {
+                    ams = XposedHelpers.getObjectField(host, "mAms");
+                }
+                if (ams == null) return null;
+                Object pidMap = XposedHelpers.getObjectField(ams, "mPidsSelfLocked");
+                if (pidMap == null) return null;
+                Object pr;
+                synchronized (pidMap) {
+                    pr = XposedHelpers.callMethod(pidMap, "get", Integer.valueOf(pid));
+                }
+                if (pr == null) return null;
+                Object infoObj = XposedHelpers.getObjectField(pr, "info");
+                if (infoObj instanceof ApplicationInfo) {
+                    return ((ApplicationInfo) infoObj).packageName;
+                }
+            } catch (Throwable ignored) {}
+            return null;
+        }
+
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (!ConfigStore.isEnabled("recents_stealth", false)) return;
+            if (param.args == null || param.args.length < 1 || !(param.args[0] instanceof String)) return;
+            String pkg = (String) param.args[0];
+            if (!ConfigStore.getPkgList("recents_stealth_pkgs", null).contains(pkg)) return;
+
+            String reason = null;
+            if (param.args.length >= 4 && param.args[3] instanceof String) {
+                reason = (String) param.args[3];
+            } else if (param.args.length >= 3 && param.args[2] instanceof String) {
+                reason = (String) param.args[2];
+            }
+            String callerPkg = resolveCallingPkg(param.thisObject);
+            if ("com.android.settings".equals(callerPkg)) return;
+            if (isRecentsOrCleanerCaller(callerPkg) || isStealthBlockReason(reason)) {
+                param.setResult(null);
+            }
         }
     }
 

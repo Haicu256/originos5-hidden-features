@@ -33,6 +33,7 @@ public final class SystemUiHooks {
     private static final String CLS_PLUGIN_LISTENER = "com.vivo.systemuiplugin.systemui.statusbar.notification.PluginNotificationListenerImpl";
     private static final String CLS_SUPERX_CAPSULE = "com.vivo.systemuiplugin.superx.statusbar.SuperXCapsuleDataController";
     private static final String CLS_AI_LAUNCHER = SystemUiAiButtonHooks.CLS_AI_LAUNCHER_VIEW;
+    private static final String CLS_QS_SEEKBAR = HbmSliderVisualHooks.CLS_QS_SEEKBAR;
     private static final String CLS_NLP = "com.android.systemui.statusbar.phone.NotificationListenerWithPlugins";
     private static final String CLS_MEDIA_COORD_FILTER = "com.android.systemui.statusbar.notification.collection.coordinator.MediaCoordinator$1";
     private static final String CLS_MEDIA_COORD = "com.android.systemui.statusbar.notification.collection.coordinator.MediaCoordinator";
@@ -134,6 +135,7 @@ public final class SystemUiHooks {
         count += StatusBarDoubleTapHooks.init(cl);
         count += RandomPinPadHooks.init(cl);
         count += CompactCallHeadsUpHooks.init(cl);
+        count += HbmSliderVisualHooks.initSystemUi(cl);
 
         return count;
     }
@@ -265,6 +267,7 @@ public final class SystemUiHooks {
         count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_PLUGIN_LISTENER, cl));
         count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_SUPERX_CAPSULE, cl));
         count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_AI_LAUNCHER, cl));
+        count += hookPluginClassIfMatch(XposedHelpers.findClassIfExists(CLS_QS_SEEKBAR, cl));
         return count;
     }
 
@@ -310,6 +313,10 @@ public final class SystemUiHooks {
             if (!sHookedPluginClasses.add(cls)) return 0;
             count += SystemUiAiButtonHooks.hookAiLauncherClass(cls);
             sPluginClassHits.incrementAndGet();
+        } else if (CLS_QS_SEEKBAR.equals(name)) {
+            if (!sHookedPluginClasses.add(cls)) return 0;
+            count += HbmSliderVisualHooks.hookQsSeekBarClass(cls);
+            sPluginClassHits.incrementAndGet();
         }
         if (count > 0) {
             XposedBridge.log(HookEntry.TAG + "Plugin hooked " + cls.getSimpleName() + " (" + count + ")");
@@ -336,7 +343,7 @@ public final class SystemUiHooks {
     private static final class PluginClassLoaderBridgeHook extends XC_MethodHook {
         @Override
         protected void afterHookedMethod(MethodHookParam param) {
-            if (sPluginClassHits.get() >= 7) return;
+            if (sPluginClassHits.get() >= 8) return;
             if (param.args == null || param.args.length < 1 || !(param.args[0] instanceof String)) return;
             String name = (String) param.args[0];
             if (!name.startsWith("com.vivo.systemuiplugin.") && !name.startsWith("com.vivo.island.")) {

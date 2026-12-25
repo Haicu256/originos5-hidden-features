@@ -31,10 +31,11 @@ ui_locs = re.findall(r'loc:\s*"([^"]+)"', js)
 
 assert len(ui_keys) == len(set(ui_keys)), "Duplicate UI keys!"
 assert set(ui_keys) == ctl_keys, f"Key mismatch! only_ctl={ctl_keys - set(ui_keys)} only_ui={set(ui_keys) - ctl_keys}"
-assert len(ui_keys) == 72, f"Expected 72 keys, got {len(ui_keys)}"
-assert len(ui_locs) == 72, f"Expected 72 loc entries, got {len(ui_locs)}"
+assert len(ui_keys) == 73, f"Expected 73 keys, got {len(ui_keys)}"
+assert len(ui_locs) == 73, f"Expected 73 loc entries, got {len(ui_locs)}"
 assert "fcm_gms_direct_hook" not in ctl_keys, "fcm_gms_direct_hook must be removed"
 assert "island_only_no_banner" not in ctl_keys, "island_only_no_banner must be merged into headsup_block"
+assert "force_hdr_boost" not in ctl_keys, "force_hdr_boost must be removed (no-op on SDR)"
 
 m_lists = re.search(r'^LIST_KEYS="([^"]+)"', ctl, re.M)
 assert m_lists, "missing LIST_KEYS"
@@ -46,8 +47,11 @@ assert len(ctl_lists) == 12, f"Expected 12 list keys, got {len(ctl_lists)}"
 m_opts = re.search(r'^OPT_KEYS="([^"]+)"', ctl, re.M)
 assert m_opts, "missing OPT_KEYS"
 ctl_opts = set(m_opts.group(1).split())
-assert len(ctl_opts) == 13, f"Expected 13 opt keys, got {len(ctl_opts)}"
+assert len(ctl_opts) == 16, f"Expected 16 opt keys, got {len(ctl_opts)}"
 assert "headsup_mode" in ctl_opts, "headsup_mode missing from OPT_KEYS"
+assert "bg_retention_mode" in ctl_opts, "bg_retention_mode missing from OPT_KEYS"
+assert "hbm_mode" in ctl_opts, "hbm_mode missing from OPT_KEYS"
+assert "hbm_level" in ctl_opts, "hbm_level missing from OPT_KEYS"
 
 assert "Khóa nút gạt do cài module gamecube_z9(CN)" in i18n_src, "missing lock reason string in i18n"
 assert "btnRecommended" not in html, "btnRecommended should be removed"
@@ -88,7 +92,7 @@ for (const l of ['en','ru','zh','zh-TW']) {{
   if (blob.includes('Zalo')) throw new Error(l + ' should use localized app examples instead of Zalo');
 }}
 if (!I.UI.ru.optHeadsupHint.includes('Выбрать приложения')) throw new Error('ru optHeadsupHint missing second clause');
-console.log('I18N_5LANG_OK: vi/en/ru/zh/zh-TW 100% coverage for 72 feats, 10 cats, 15 secs, ' + uiVi.length + ' UI strings');
+console.log('I18N_5LANG_OK: vi/en/ru/zh/zh-TW 100% coverage for 73 feats, 10 cats, 15 secs, ' + uiVi.length + ' UI strings');
 """
 res = subprocess.run(["node"], input=check_js, capture_output=True, text=True)
 assert res.returncode == 0, f"i18n check failed: {res.stderr}"
@@ -181,11 +185,14 @@ echo "$STATUS_DEF" | grep -q "BYPASS_NODE_OK=1"
 echo "$STATUS_DEF" | grep -q "OPT_ui_lang=auto"
 echo "$STATUS_DEF" | grep -q "OPT_bypass_target_pct=85"
 echo "$STATUS_DEF" | grep -q "OPT_headsup_mode=island_only"
+echo "$STATUS_DEF" | grep -q "OPT_bg_retention_mode=all"
+echo "$STATUS_DEF" | grep -q "OPT_hbm_mode=slider_85_100"
+echo "$STATUS_DEF" | grep -q "OPT_hbm_level=6"
 if echo "$STATUS_DEF" | grep -q "^FEAT_.*=1$"; then
   echo "FAIL: fresh install should default ALL features to 0"; exit 1
 fi
-[ "$(echo "$STATUS_DEF" | grep -c '^FEAT_.*=0$')" -eq 72 ]
-[ "$(echo "$STATUS_DEF" | grep -c '^OPT_')" -eq 13 ]
+[ "$(echo "$STATUS_DEF" | grep -c '^FEAT_.*=0$')" -eq 73 ]
+[ "$(echo "$STATUS_DEF" | grep -c '^OPT_')" -eq 16 ]
 echo "$STATUS_DEF" | grep -q "LIST_music_island_pkgs=.*com.spotify.music"
 grep -q "SETTINGS put global o5hf_cfg_v3 " "$TMP/ctl.log"
 [ -f "$TMP/sys/o5hf.conf" ]
@@ -231,6 +238,12 @@ run_ctl set_opt headsup_mode both | grep -q "OK:opt_headsup_mode=both"
 run_ctl set_opt headsup_mode island_only | grep -q "OK:opt_headsup_mode=island_only"
 if run_ctl set_opt headsup_mode bogus >/dev/null 2>&1; then
   echo "FAIL: invalid headsup_mode accepted"; exit 1
+fi
+run_ctl set_opt bg_retention_mode recents_only | grep -q "OK:opt_bg_retention_mode=recents_only"
+run_ctl set_opt bg_retention_mode recents_plus_list | grep -q "OK:opt_bg_retention_mode=recents_plus_list"
+run_ctl set_opt bg_retention_mode all | grep -q "OK:opt_bg_retention_mode=all"
+if run_ctl set_opt bg_retention_mode bogus >/dev/null 2>&1; then
+  echo "FAIL: invalid bg_retention_mode accepted"; exit 1
 fi
 if run_ctl set_opt ui_lang jp >/dev/null 2>&1; then
   echo "FAIL: invalid ui_lang accepted"; exit 1
@@ -390,7 +403,7 @@ fi
 
 # 4. Verify build.sh produces valid flashable ZIP containing Companion APK + WebUI + i18n + scripts
 bash "$ROOT/build.sh" >/dev/null
-ZIP="$ROOT/dist/OriginOS5_Hidden_Features_v3.2.0.zip"
+ZIP="$ROOT/dist/OriginOS5_Hidden_Features_v3.2.1.zip"
 [ -f "$ZIP" ]
 unzip -l "$ZIP" | grep -q "META-INF/com/google/android/update-binary"
 unzip -l "$ZIP" | grep -q "webroot/index.html"
@@ -401,4 +414,67 @@ unzip -l "$ZIP" | grep -q "service.sh"
 unzip -l "$ZIP" | grep -q "apk/OriginOS5Companion.apk"
 ! unzip -l "$ZIP" | grep -q "\.idsig"
 
-echo "ALL v3.2.0 MODULE, COMPANION, 72-KEY DEFAULT-OFF, 10-CAT, 5-LANG I18N, OPT, BACKUP/RESTORE, GC-SYNC & WEBUI TESTS PASSED"
+grep -q 'ActivityTaskSupervisor' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/FcmAndKeepAliveHooks.java"
+grep -q 'cleanUpRemovedTask' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/FcmAndKeepAliveHooks.java"
+grep -q 'forceStopPackageWithMode' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/FcmAndKeepAliveHooks.java"
+grep -q 'killBackgroundProcesses' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/FcmAndKeepAliveHooks.java"
+grep -q 'SensitiveContentPackages' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/SystemSecurityHooks.java"
+grep -q 'notifyScreenshotListeners' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/SystemSecurityHooks.java"
+grep -q 'Collections.emptyList()' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/SystemSecurityHooks.java"
+grep -q 'handleScheduleNonStrongBiometricIdleTimeout' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/SystemSecurityHooks.java"
+grep -q '/data/system/o5hf_active' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/HookEntry.java"
+grep -q '/data/system/o5hf_active' "$MOD/uninstall.sh"
+
+# Test PID-verified heartbeat in feature_ctl.sh (immune to logd crash)
+cat > "$TMP/bin/pidof" <<'EOF'
+#!/bin/sh
+[ "$1" = "system_server" ] && echo "${MOCK_SS_PID:-23523}"
+EOF
+cat > "$TMP/bin/logcat" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+chmod +x "$TMP/bin/pidof" "$TMP/bin/logcat"
+printf 'pid=23523\nhooks=105\nts=1798123928028\n' > "$TMP/sys/o5hf_active"
+ST_HB=$(PATH="$TMP/bin:$PATH" O5_CONF_FILE="$TMP/o5.conf" O5_SYS_CONF_FILE="$TMP/sys/o5hf.conf" O5_ACTIVE_FILE="$TMP/sys/o5hf_active" O5_CMS_DIR="$TMP/cms" O5_GC_MOD_DIR="$TMP/no_gc_mod" O5_GC_CONF_FILE="$TMP/no_gc.conf" O5_RESETPROP_BIN="$TMP/mock_resetprop" MOCK_LOG="$TMP/ctl.log" MOCK_SS_PID=23523 sh "$MOD/feature_ctl.sh" status)
+echo "$ST_HB" | grep -q "COMPANION_LSP_ACTIVE=1"
+echo "$ST_HB" | grep -q "COMPANION_HOOKS=105"
+ST_STALE=$(PATH="$TMP/bin:$PATH" O5_CONF_FILE="$TMP/o5.conf" O5_SYS_CONF_FILE="$TMP/sys/o5hf.conf" O5_ACTIVE_FILE="$TMP/sys/o5hf_active" O5_CMS_DIR="$TMP/cms" O5_GC_MOD_DIR="$TMP/no_gc_mod" O5_GC_CONF_FILE="$TMP/no_gc.conf" O5_RESETPROP_BIN="$TMP/mock_resetprop" MOCK_LOG="$TMP/ctl.log" MOCK_SS_PID=99999 sh "$MOD/feature_ctl.sh" status)
+echo "$ST_STALE" | grep -q "COMPANION_LSP_ACTIVE=0"
+
+# Test Force HBM (slider_85_100 default vs always_on + hbm_level + vivo_max_hbm_limit=-1)
+run_ctl set_opt hbm_mode slider_max | grep -q "OK:opt_hbm_mode=slider_max"
+run_ctl set_opt hbm_mode always_on | grep -q "OK:opt_hbm_mode=always_on"
+run_ctl set_opt hbm_mode slider_85_100 | grep -q "OK:opt_hbm_mode=slider_85_100"
+if run_ctl set_opt hbm_mode bogus >/dev/null 2>&1; then
+  echo "FAIL: invalid hbm_mode accepted"; exit 1
+fi
+run_ctl set_opt hbm_level 4 | grep -q "OK:opt_hbm_level=4"
+if run_ctl set_opt hbm_level 9 >/dev/null 2>&1; then
+  echo "FAIL: invalid hbm_level accepted"; exit 1
+fi
+: > "$TMP/ctl.log"
+run_ctl set force_hbm_boost 1 | grep -q "OK:force_hbm_boost=1"
+grep -q "SETTINGS put system vivo_max_hbm_limit -1" "$TMP/ctl.log"
+grep -q "SETTINGS put system vivo_hbm_level 0" "$TMP/ctl.log"
+: > "$TMP/ctl.log"
+run_ctl set_opt hbm_mode always_on | grep -q "OK:opt_hbm_mode=always_on"
+grep -q "SETTINGS put system vivo_hbm_level 4" "$TMP/ctl.log"
+run_ctl set_opt hbm_level 6 | grep -q "OK:opt_hbm_level=6"
+grep -q "SETTINGS put system vivo_hbm_level 6" "$TMP/ctl.log"
+run_ctl set_opt hbm_mode slider_85_100 | grep -q "OK:opt_hbm_mode=slider_85_100"
+: > "$TMP/ctl.log"
+run_ctl set force_hbm_boost 0 | grep -q "OK:force_hbm_boost=0"
+grep -q "SETTINGS put system vivo_hbm_level 0" "$TMP/ctl.log"
+grep -q "SETTINGS put system vivo_max_hbm_limit -1" "$TMP/ctl.log"
+
+grep -q 'VivoSreDisplayPolicy' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/DisplayBoostHooks.java"
+grep -q 'isMaxHbmLimitActivated' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/DisplayBoostHooks.java"
+grep -q '"onHbmLevelChanged", Integer.valueOf(0)' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/DisplayBoostHooks.java"
+grep -q 'isAlarmTimeLimitActivated' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/DisplayBoostHooks.java"
+grep -q 'SAFE_BATT_TEMP_DECI_C = 450' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/DisplayBoostHooks.java"
+grep -q 'VivoQsSeekBar' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/HbmSliderVisualHooks.java"
+grep -q 'CfgRefreshObserver' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/HbmSliderVisualHooks.java"
+grep -q 'HbmSliderVisualHooks' "$ROOT/lsp_src/java/com/haicu256/originos5/companion/hooks/SystemUiHooks.java"
+
+echo "ALL v3.2.1 MODULE, COMPANION, 73-KEY DEFAULT-OFF, 10-CAT, 5-LANG I18N, OPT, BACKUP/RESTORE, GC-SYNC & WEBUI TESTS PASSED"

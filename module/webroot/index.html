@@ -750,12 +750,12 @@
               desc: "Chặn đóng tiến trình khi xóa tác vụ trong ActivityManagerService, thêm vào danh sách miễn dọn của thanh Đa nhiệm UpSlide và chống đóng băng QuickFrozen cho đúng các app đã chọn.",
               loc: "Màn hình Đa nhiệm & nút chổi dọn RAM (bấm 'Chọn ứng dụng' ở ngay dưới tên mục)",
               prop: "AMS#removeTaskIfKillNeeded + KillBgAppsService#triggerSpeedUp" },
-            { key: "bg_app_retention", name: "Giữ đa nhiệm nền (Chống RMS/PEM dọn oan)", tier: "both", sr: false,
-              short: "Ngăn bộ dọn nền Vivo RMS/PEM, bộ cắt tiến trình cached (CUR_TRIM >= 32) và lmkd (tinh chỉnh PSI/swap) tự giết app để lâu khi RAM còn dư; tự nhường lại khi RAM khả dụng dưới 900 MB và giữ nguyên Freezer.",
-              listKey: "bg_retention_pkgs", listHint: "Để trống = bảo vệ TẤT CẢ ứng dụng người dùng cài đặt (khi RAM khả dụng >= 900 MB). Hoặc chỉ chọn các ứng dụng cụ thể muốn giữ đa nhiệm.",
-              desc: "Lọc tiến trình được bảo vệ khỏi VivoAmsImpl#killProcessByRms, chặn PEM ép dừng nền, nâng sàn CUR_TRIM_EMPTY/CACHED >= 32, bỏ cắt tiến trình ở RmsInjectorImpl#procCanBeKilledForRms, giữ thẻ Đa nhiệm và tinh chỉnh lmkd_native (có hoàn tác); luôn cho qua vuốt tắt thủ công và nút Buộc dừng.",
-              loc: "Hệ thống quản lý RAM nền (áp dụng ngay, tự nhả khi RAM khả dụng < 900 MB)",
-              prop: "VivoAmsImpl + RmsInjectorImpl + ActivityManagerConstants(CUR_TRIM>=32) + lmkd_native" },
+            { key: "bg_app_retention", name: "Giữ đa nhiệm nền (Chống RMS/PEM dọn oan)", tier: "both", sr: false, optKey: "bg_app_retention",
+              short: "Ngăn bộ dọn nền Vivo RMS/PEM, bộ cắt tiến trình cached (CUR_TRIM >= 32) và lmkd tự giết app để lâu khi RAM còn dư. Hỗ trợ 3 phạm vi: Tất cả app người dùng, Chỉ app trong tab Đa nhiệm, hoặc App trong Đa nhiệm + App chỉ định; tự nhường lại khi RAM khả dụng < 900 MB.",
+              listKey: "bg_retention_pkgs", listHint: "Danh sách app chỉ định: dùng ở chế độ 'Tất cả app' (để trống = tất cả app người dùng; chọn = chỉ giữ app đã chọn) hoặc chế độ 'Đa nhiệm + App chỉ định' (ghim thêm app ẩn như Gboard/VPN/Zalo).",
+              desc: "Lọc tiến trình theo opt_bg_retention_mode (all / recents_only / recents_plus_list, đọc snapshot không khóa từ RecentTasks.mTasks) khỏi VivoAmsImpl#killProcessByRms, chặn PEM ép dừng nền, nâng sàn CUR_TRIM_EMPTY/CACHED >= 32, bỏ cắt tiến trình ở RmsInjectorImpl#procCanBeKilledForRms, giữ thẻ Đa nhiệm và tinh chỉnh lmkd_native; luôn cho qua vuốt tắt thủ công và nút Buộc dừng.",
+              loc: "Hệ thống quản lý RAM nền (bấm 'Tùy chỉnh chi tiết' để đổi phạm vi giữ nền)",
+              prop: "VivoAmsImpl + RmsInjectorImpl + RecentTasks.mTasks + ActivityManagerConstants + lmkd_native" },
             { key: "aosp_cached_freezer", name: "Mở khóa Cơ chế Bia mộ gốc (AOSP Freezer)", tier: "both", sr: false,
               short: "Gỡ giới hạn của OriginOS (mặc định chỉ cho AOSP Freezer đóng băng app hệ thống), bật đóng băng chuẩn cgroup + Binder cho mọi app người dùng khi vào nền sau 10 giây (0% CPU, tự rã băng khi có thông báo/mở lại).",
               listKey: "freezer_exempt_pkgs", listHint: "Chọn các ứng dụng MIỄN đóng băng (VD: app chat dùng socket riêng, VPN, đồng bộ nền). Các app đã tích trong mục Chống đóng băng QuickFrozen sẽ tự động được miễn; app đang phát nhạc/FGS không bao giờ bị đóng băng.",
@@ -967,7 +967,12 @@
               short: "Ngăn màn hình đột ngột đẩy sáng chói gắt khi lướt qua ảnh hoặc video HDR (TikTok, Facebook, YouTube, Thư viện), vẫn giữ nguyên độ sáng tay và sáng ngoài trời HBM.",
               desc: "Đưa hệ số tăng sáng HDR về 1.0 trong SurfaceControlHdrLayerInfoListener#onHdrInfoChanged và chặn AppHdrController#setXdrEnabled / setVideoBrightenMultiple.",
               loc: "Bộ điều khiển độ sáng hệ thống system_server (áp dụng ngay)",
-              prop: "SurfaceControlHdrLayerInfoListener + AppHdrController" }
+              prop: "SurfaceControlHdrLayerInfoListener + AppHdrController" },
+            { key: "force_hbm_boost", name: "Kích sáng ngoài trời (Force HBM · 1.157 nits)", tier: "both", sr: false, optKey: "force_hbm_boost",
+              short: "Mở rộng thanh sáng gốc vượt trần 100% (14060 / ~575 nits) lên mức HBM tối đa (15412 / ~1.157 nits), giữ chuẩn màu SDR và 120/144Hz. Mặc định kiểu 2B: <85% thanh sáng giữ gốc, kéo vùng 85–100% (tô đậm màu cam trên thanh sáng) tăng dần nấc HBM (chọn kiểu & nấc tối đa 1–6 ở 'Tùy chỉnh chi tiết'). Tự nhả bảo vệ OLED khi tắt màn hoặc pin >= 45°C.",
+              desc: "Theo dõi Settings.System screen_brightness_float trong system_server để ánh xạ thanh sáng gốc sang vivo_hbm_level (1..opt_hbm_level) với vivo_max_hbm_limit=-1, tô màu cam vùng HBM 85–100% trên VivoQsSeekBar, bỏ giới hạn 15 phút khi pin < 45°C. Tắt công tắc là trả thanh sáng về 100% nguyên bản.",
+              loc: "Thanh sáng Trung tâm điều khiển & HBM OLED (áp dụng ngay, tự nhả >= 45°C / tắt màn)",
+              prop: "screen_brightness_float -> vivo_hbm_level + VivoLcmSre + VivoQsSeekBar" }
           ]
         }
       ]
@@ -1265,7 +1270,10 @@
     bypass_cutoff_mode: "direct_drive",
     pin_shuffle_wrong: "0",
     pin_auto_shuffle_ms: "0",
-    headsup_mode: "island_only"
+    headsup_mode: "island_only",
+    bg_retention_mode: "all",
+    hbm_mode: "slider_85_100",
+    hbm_level: "6"
   };
   let cachedUserApps = null;
   let pickerState = null;
@@ -1523,7 +1531,7 @@
     ALL_ITEMS.forEach((i) => { if (state[i.key] === "1") totalOn++; });
     document.getElementById("countBadge").textContent = tr("onCount", { on: totalOn, total: ALL_ITEMS.length });
     document.getElementById("subInfo").textContent =
-      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.2.0";
+      (liveInfo.model || "vivo / iQOO") + " · " + (liveInfo.os || "OriginOS 5") + " · v3.2.1";
 
     const dot = document.getElementById("statusDot");
     const sTitle = document.getElementById("statusTitle");
@@ -1921,6 +1929,41 @@
       hint.style.lineHeight = "1.45";
       hint.textContent = tr("optHeadsupHint");
       body.appendChild(hint);
+    } else if (optKey === "bg_app_retention") {
+      const mSel = makeSelect("opt_bg_retention_mode", [
+        { val: "all", label: tr("optBgRetAll") },
+        { val: "recents_only", label: tr("optBgRetRecentsOnly") },
+        { val: "recents_plus_list", label: tr("optBgRetRecentsPlus") }
+      ], opts.bg_retention_mode || "all");
+      addGroup(tr("optBgRetMode"), mSel);
+      const hint = document.createElement("div");
+      hint.style.fontSize = "12.5px";
+      hint.style.color = "var(--muted)";
+      hint.style.lineHeight = "1.45";
+      hint.textContent = tr("optBgRetHint");
+      body.appendChild(hint);
+    } else if (optKey === "force_hbm_boost") {
+      const mSel = makeSelect("opt_hbm_mode", [
+        { val: "slider_85_100", label: tr("optHbmModeSlider85") },
+        { val: "slider_max", label: tr("optHbmModeSliderMax") },
+        { val: "always_on", label: tr("optHbmModeAlwaysOn") }
+      ], opts.hbm_mode || "slider_85_100");
+      addGroup(tr("optHbmMode"), mSel);
+      const lSel = makeSelect("opt_hbm_level", [
+        { val: "1", label: "1 (~670 nits)" },
+        { val: "2", label: "2 (~770 nits)" },
+        { val: "3", label: "3 (~870 nits)" },
+        { val: "4", label: "4 (~970 nits)" },
+        { val: "5", label: "5 (~1.080 nits)" },
+        { val: "6", label: "6 (~1.157 nits · Max)" }
+      ], opts.hbm_level || "6");
+      addGroup(tr("optHbmLevel"), lSel);
+      const hint = document.createElement("div");
+      hint.style.fontSize = "12.5px";
+      hint.style.color = "var(--muted)";
+      hint.style.lineHeight = "1.45";
+      hint.textContent = tr("optHbmHint");
+      body.appendChild(hint);
     }
     document.getElementById("optSheet").classList.add("show");
   }
@@ -1951,6 +1994,11 @@
       pairs.push(["pin_auto_shuffle_ms", document.getElementById("opt_pin_ms").value]);
     } else if (activeOptKey === "headsup_block") {
       pairs.push(["headsup_mode", document.getElementById("opt_headsup_mode").value]);
+    } else if (activeOptKey === "bg_app_retention") {
+      pairs.push(["bg_retention_mode", document.getElementById("opt_bg_retention_mode").value]);
+    } else if (activeOptKey === "force_hbm_boost") {
+      pairs.push(["hbm_mode", document.getElementById("opt_hbm_mode").value]);
+      pairs.push(["hbm_level", document.getElementById("opt_hbm_level").value]);
     }
     setBusy(true);
     try {

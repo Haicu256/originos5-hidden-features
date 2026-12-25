@@ -40,6 +40,10 @@ public final class ConfigStore {
 
     private ConfigStore() {}
 
+    public static void invalidateCache() {
+        sLastFetchMs = 0L;
+    }
+
     public static ContentResolver getResolver() {
         try {
             Class<?> at = Class.forName("android.app.ActivityThread");

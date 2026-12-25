@@ -1,11 +1,12 @@
 #!/system/bin/sh
-# OriginOS 5 Hidden Features Unlock — Single-source-of-truth controller (v3.2.0 Hybrid)
-# 72 toggles across 10 native categories + 12 per-app lists + 13 options (all toggles default OFF, 0% GMS hook) + 5-lang i18n + Backup/Restore + FCM Diag/Kick.
+# OriginOS 5 Hidden Features Unlock — Single-source-of-truth controller (v3.2.1 Hybrid)
+# 73 toggles across 10 native categories + 12 per-app lists + 16 options (all toggles default OFF, 0% GMS hook) + 5-lang i18n + Backup/Restore + FCM Diag/Kick.
 # Auto-defers game_touch_pro & game_pic_stability to gamecube_z9_cn.
 
 MODDIR="${0%/*}"
 CONF="${O5_CONF_FILE:-/data/adb/originos5_hidden_features.conf}"
 SYS_CONF="${O5_SYS_CONF_FILE:-/data/system/o5hf.conf}"
+ACTIVE_FILE="${O5_ACTIVE_FILE:-/data/system/o5hf_active}"
 BACKUP_FILE="${O5_BACKUP_FILE:-/sdcard/Download/OriginOS5_Hidden_Features_backup.conf}"
 GC_MOD_DIR="${O5_GC_MOD_DIR:-/data/adb/modules/gamecube_z9_cn}"
 GC_CONF_FILE="${O5_GC_CONF_FILE:-/data/adb/gamecube_z9.conf}"
@@ -13,10 +14,10 @@ CMS_DIR="${O5_CMS_DIR:-/sys/class/cms_class}"
 COMPANION_PKG="com.haicu256.originos5.companion"
 COMPANION_APK="$MODDIR/apk/OriginOS5Companion.apk"
 
-ALL_KEYS="charge_limit bypass_charge disable_charge auto_bypass_charge fps_144 per_app_hz full_aod aod_music aod_notif_all_apps dc_dimming five_level_zoom disable_hdr_boost game_touch_pro game_pic_stability camera_tws_mic camera_p3 camera_zeiss camera_pro_raw low_latency_audio airpods_support multi_audio_focus multi_audio_no_duck island_all_apps island_music island_spring_os7 multi_freeform multi_freeform_mini_grid force_freeform_all status_bar_double_tap ai_button_custom clipboard_overlay wifi_flow_info fcm_fix fcm_force_stop_wake fcm_keep_notif fcm_low_battery_standby fcm_gms_heartbeat fcm_block_vivo_gms_intercept notif_unfreeze_socket disable_sleep_standby recents_stealth bg_app_retention aosp_cached_freezer keep_accessibility compact_call_banner universal_badge sys_notif_unlock fix_chat_bubbles disable_bg_net_restrict headsup_block keep_lockscreen_notif flash_notif flash_notif_screen_on ota_block ota_block_notifs installer_clean_aosp installer_skip_security installer_skip_local domestic_block_prompts hide_dev_mode disable_flag_secure block_silent_reboot strongauth_72h random_pin_pad multiwindow_force multiwindow_anim app_share extreme_perf circle_to_search vivo_privacy_control unlock_third_launcher unlock_cn_gms"
+ALL_KEYS="charge_limit bypass_charge disable_charge auto_bypass_charge fps_144 per_app_hz full_aod aod_music aod_notif_all_apps dc_dimming five_level_zoom disable_hdr_boost force_hbm_boost game_touch_pro game_pic_stability camera_tws_mic camera_p3 camera_zeiss camera_pro_raw low_latency_audio airpods_support multi_audio_focus multi_audio_no_duck island_all_apps island_music island_spring_os7 multi_freeform multi_freeform_mini_grid force_freeform_all status_bar_double_tap ai_button_custom clipboard_overlay wifi_flow_info fcm_fix fcm_force_stop_wake fcm_keep_notif fcm_low_battery_standby fcm_gms_heartbeat fcm_block_vivo_gms_intercept notif_unfreeze_socket disable_sleep_standby recents_stealth bg_app_retention aosp_cached_freezer keep_accessibility compact_call_banner universal_badge sys_notif_unlock fix_chat_bubbles disable_bg_net_restrict headsup_block keep_lockscreen_notif flash_notif flash_notif_screen_on ota_block ota_block_notifs installer_clean_aosp installer_skip_security installer_skip_local domestic_block_prompts hide_dev_mode disable_flag_secure block_silent_reboot strongauth_72h random_pin_pad multiwindow_force multiwindow_anim app_share extreme_perf circle_to_search vivo_privacy_control unlock_third_launcher unlock_cn_gms"
 RO_KEYS="fps_144 per_app_hz full_aod game_touch_pro airpods_support ota_block"
 LIST_KEYS="music_island_pkgs island_allow_pkgs fcm_allow_pkgs notif_socket_pkgs aod_notif_pkgs recents_stealth_pkgs bg_retention_pkgs freezer_exempt_pkgs keep_a11y_pkgs headsup_block_pkgs multi_audio_pkgs flash_notif_pkgs"
-OPT_KEYS="ui_lang sb_dt_left_action sb_dt_right_action sb_dt_left_pkg sb_dt_right_pkg ai_btn_action ai_btn_pkg bypass_target_pct bypass_resume_delta bypass_cutoff_mode pin_shuffle_wrong pin_auto_shuffle_ms headsup_mode"
+OPT_KEYS="ui_lang sb_dt_left_action sb_dt_right_action sb_dt_left_pkg sb_dt_right_pkg ai_btn_action ai_btn_pkg bypass_target_pct bypass_resume_delta bypass_cutoff_mode pin_shuffle_wrong pin_auto_shuffle_ms headsup_mode bg_retention_mode hbm_mode hbm_level"
 DEFAULT_MUSIC_LIST="com.google.android.youtube,com.google.android.apps.youtube.music,app.revanced.android.youtube,app.rvx.android.youtube,app.revanced.android.apps.youtube.music,app.morphe.android.youtube,app.morphe.android.apps.youtube.music,com.spotify.music,com.apple.android.music,com.soundcloud.android,com.zing.mp3,com.nct.mp3,ht.nct,com.miui.player,com.maxmpz.audioplayer,org.videolan.vlc"
 DEFAULT_AOD_NOTIF_BASE="com.android.contacts;com.android.gm;com.android.mms;com.tencent.mm;"
 DEFAULT_CHAT_CHECK_PKGS="com.zing.zalo com.facebook.orca com.facebook.katana org.telegram.messenger com.whatsapp com.discord com.google.android.gm"
@@ -103,6 +104,9 @@ default_opt_of() {
     pin_shuffle_wrong) echo "0" ;;
     pin_auto_shuffle_ms) echo "0" ;;
     headsup_mode) echo "island_only" ;;
+    bg_retention_mode) echo "all" ;;
+    hbm_mode) echo "slider_85_100" ;;
+    hbm_level) echo "6" ;;
     *) echo "" ;;
   esac
 }
@@ -140,6 +144,12 @@ validate_opt_val() {
       case "$_vov" in 0|1000|1500|2000|2500|3000) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
     headsup_mode)
       case "$_vov" in island_only|per_app|both) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    bg_retention_mode)
+      case "$_vov" in all|recents_only|recents_plus_list) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    hbm_mode)
+      case "$_vov" in slider_85_100|slider_max|always_on) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
+    hbm_level)
+      case "$_vov" in 1|2|3|4|5|6) echo "$_vov"; return 0 ;; *) return 1 ;; esac ;;
     sb_dt_left_pkg|sb_dt_right_pkg|ai_btn_pkg)
       printf '%s' "$_vov" | tr -cd 'a-zA-Z0-9._/$:-'
       echo ""
@@ -801,6 +811,23 @@ apply_one() {
         run_setprop lmkd.reinit 1
       fi
       ;;
+    force_hbm_boost)
+      if [ "$val" = "1" ]; then
+        # -1 = no HBM cap (stock unlimited); any value >= 0 clamps HBM down to that level!
+        run_settings put system vivo_max_hbm_limit -1
+        _hm=$(get_opt hbm_mode)
+        _hl=$(get_opt hbm_level)
+        if [ "$_hm" = "always_on" ]; then
+          run_settings put system vivo_hbm_level "${_hl:-6}"
+        else
+          # Slider-driven mode (slider_85_100 / slider_max): Companion drives vivo_hbm_level from live slider
+          run_settings put system vivo_hbm_level 0
+        fi
+      else
+        run_settings put system vivo_hbm_level 0
+        run_settings put system vivo_max_hbm_limit -1
+      fi
+      ;;
     *)
       # Companion LSPosed hook-only toggle: synced via Settings.Global
       ;;
@@ -814,13 +841,31 @@ check_companion_status() {
     echo "COMPANION_INSTALLED=0"
   fi
   _lsp_active=0
-  if [ -d /data/adb/lspd/log ]; then
+  _lsp_hooks=0
+  # Primary check: PID-verified heartbeat written by HookEntry in system_server
+  # (immune to logd crashes & logcat ring rotation during Soft Reboot)
+  if [ -f "$ACTIVE_FILE" ]; then
+    _hb_pid=$(grep '^pid=' "$ACTIVE_FILE" 2>/dev/null | head -n 1 | cut -d= -f2)
+    _hb_hooks=$(grep '^hooks=' "$ACTIVE_FILE" 2>/dev/null | head -n 1 | cut -d= -f2)
+    _ss_pid=$(pidof system_server 2>/dev/null | awk '{print $1}')
+    if [ -n "$_hb_pid" ] && [ -n "$_ss_pid" ] && [ "$_hb_pid" = "$_ss_pid" ]; then
+      _lsp_active=1
+      _lsp_hooks="${_hb_hooks:-0}"
+    fi
+  fi
+  if [ "$_lsp_active" = "0" ] && [ -d /data/adb/lspd/log ]; then
     _latest_log=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -n 1)
     if [ -n "$_latest_log" ] && grep -q "\[O5HF-v3\]" "$_latest_log" 2>/dev/null; then
       _lsp_active=1
     fi
   fi
+  if [ "$_lsp_active" = "0" ]; then
+    if logcat -d -t 500 2>/dev/null | grep -q "\[O5HF-v3\]"; then
+      _lsp_active=1
+    fi
+  fi
   echo "COMPANION_LSP_ACTIVE=${_lsp_active}"
+  echo "COMPANION_HOOKS=${_lsp_hooks}"
   _zn_deny=0
   _zn_f="${O5_ZN_DENY_FILE:-/data/adb/zygisksu/denylist_enforce}"
   if [ -f "$_zn_f" ] && [ "$(tr -d ' \r\n' < "$_zn_f" 2>/dev/null)" = "1" ]; then
@@ -911,6 +956,11 @@ case "$cmd" in
     is_valid_opt_key "$okey" || { echo "ERR: invalid opt key $okey" >&2; exit 2; }
     _clean_opt=$(validate_opt_val "$okey" "$oval") || { echo "ERR: invalid opt val $oval for $okey" >&2; exit 2; }
     set_opt_conf "$okey" "$_clean_opt"
+    if [ "$okey" = "hbm_mode" ] || [ "$okey" = "hbm_level" ]; then
+      if [ "$(get_conf force_hbm_boost)" = "1" ]; then
+        apply_one force_hbm_boost 1
+      fi
+    fi
     sync_companion_conf
     echo "OK:opt_${okey}=${_clean_opt}"
     ;;

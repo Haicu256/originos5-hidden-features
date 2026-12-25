@@ -1,5 +1,7 @@
 package com.haicu256.originos5.companion.hooks;
 
+import android.content.ComponentName;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.os.SystemClock;
 import com.haicu256.originos5.companion.ConfigStore;
@@ -10,6 +12,9 @@ import de.robv.android.xposed.XposedHelpers;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -26,9 +31,16 @@ import java.util.Set;
  */
 public final class BgRetentionHooks {
     private static final String FEAT_KEY = "bg_app_retention";
+    private static final String MODE_OPT_KEY = "bg_retention_mode";
+    private static final String MODE_ALL = "all";
+    private static final String MODE_RECENTS_ONLY = "recents_only";
+    private static final String MODE_RECENTS_PLUS_LIST = "recents_plus_list";
     private static final String LIST_KEY = "bg_retention_pkgs";
     private static final String FREEZER_KEY = "aosp_cached_freezer";
     private static final String FREEZER_EXEMPT_LIST_KEY = "freezer_exempt_pkgs";
+
+    // Lock-free snapshot of packages currently visible in RecentTasks.mTasks (updated under WM lock, read O(1) in AMS)
+    private static volatile Set<String> sRecentPkgs = Collections.emptySet();
 
     // Yield automatically if MemAvailable drops below 900 MB (921,600 KB)
     private static final long SAFE_MEM_AVAIL_KB = 921600L;
@@ -95,12 +107,24 @@ public final class BgRetentionHooks {
                 "updateMaxCachedProcesses",
                 trimHook);
 
-        // 5. RecentTasks#trimInactiveRecentTasks
+        // 5. RecentTasks#trimInactiveRecentTasks + lock-free live snapshot of Recents tab packages
         count += SystemSecurityHooks.hookAll(
                 cl,
                 "com.android.server.wm.RecentTasks",
                 "trimInactiveRecentTasks",
                 new TrimRecentTasksHook());
+        RecentTasksSnapshotHook snapHook = new RecentTasksSnapshotHook();
+        String[] recentMutators = new String[] {
+                "add", "remove", "removeAllVisibleTasks",
+                "removeTasksByPackageName", "removeTasksForUserLocked", "loadRecentTasksIfNeeded"
+        };
+        for (int i = 0; i < recentMutators.length; i++) {
+            count += SystemSecurityHooks.hookAll(
+                    cl,
+                    "com.android.server.wm.RecentTasks",
+                    recentMutators[i],
+                    snapHook);
+        }
 
         // 6. Native AOSP Cached App Freezer unlock (bypass Vivo's system-app-only gate cleanly)
         count += SystemSecurityHooks.hookAll(
@@ -213,6 +237,14 @@ public final class BgRetentionHooks {
                 || pkg.startsWith("android.");
     }
 
+    private static String getRetentionMode() {
+        String m = ConfigStore.getString(MODE_OPT_KEY, MODE_ALL);
+        if (MODE_RECENTS_ONLY.equals(m) || MODE_RECENTS_PLUS_LIST.equals(m)) {
+            return m;
+        }
+        return MODE_ALL;
+    }
+
     static boolean shouldProtectProcessRecord(Object proc) {
         if (proc == null) return false;
         try {
@@ -221,6 +253,14 @@ public final class BgRetentionHooks {
             ApplicationInfo ai = (ApplicationInfo) infoObj;
             String pkg = ai.packageName;
             if (isNeverProtectPkg(pkg)) return false;
+            String mode = getRetentionMode();
+            if (MODE_RECENTS_ONLY.equals(mode)) {
+                return sRecentPkgs.contains(pkg);
+            }
+            if (MODE_RECENTS_PLUS_LIST.equals(mode)) {
+                if (sRecentPkgs.contains(pkg)) return true;
+                return ConfigStore.getPkgList(LIST_KEY, null).contains(pkg);
+            }
             Set<String> custom = ConfigStore.getPkgList(LIST_KEY, null);
             if (!custom.isEmpty()) {
                 return custom.contains(pkg);
@@ -236,6 +276,14 @@ public final class BgRetentionHooks {
 
     static boolean shouldProtectPkgName(String pkg) {
         if (isNeverProtectPkg(pkg)) return false;
+        String mode = getRetentionMode();
+        if (MODE_RECENTS_ONLY.equals(mode)) {
+            return sRecentPkgs.contains(pkg);
+        }
+        if (MODE_RECENTS_PLUS_LIST.equals(mode)) {
+            if (sRecentPkgs.contains(pkg)) return true;
+            return ConfigStore.getPkgList(LIST_KEY, null).contains(pkg);
+        }
         Set<String> custom = ConfigStore.getPkgList(LIST_KEY, null);
         if (!custom.isEmpty()) {
             return custom.contains(pkg);
@@ -286,14 +334,48 @@ public final class BgRetentionHooks {
                 || "pem".equals(r);
     }
 
+    private static boolean isStealthProtectProcessRecord(Object proc) {
+        if (proc == null || !ConfigStore.isEnabled("recents_stealth", false)) return false;
+        try {
+            Object infoObj = XposedHelpers.getObjectField(proc, "info");
+            if (!(infoObj instanceof ApplicationInfo)) return false;
+            String pkg = ((ApplicationInfo) infoObj).packageName;
+            return pkg != null && ConfigStore.getPkgList("recents_stealth_pkgs", null).contains(pkg);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isStealthCleanerReason(String reason) {
+        if (reason == null || reason.isEmpty()) return false;
+        String r = reason.toLowerCase(Locale.ROOT);
+        if (r.contains("settings") || r.contains("install") || r.contains("uninstall")
+                || r.contains("shell") || r.contains("crash") || r.contains("anr")) {
+            return false;
+        }
+        return r.contains("single-cleaner")
+                || r.contains("one-key")
+                || r.contains("onekey")
+                || r.contains("recents")
+                || r.contains("swipe")
+                || r.contains("speedup")
+                || r.contains("cleaner")
+                || r.contains("rms")
+                || r.contains("pem");
+    }
+
     private static final class VivoRmsKillHook extends XC_MethodHook {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) {
-            if (!isActiveAndSafe()) return;
+            boolean bgRetActive = isActiveAndSafe();
+            boolean stealthActive = ConfigStore.isEnabled("recents_stealth", false);
+            if (!bgRetActive && !stealthActive) return;
             if (param.args == null || param.args.length < 3) return;
             if (!(param.args[0] instanceof int[]) || !(param.args[1] instanceof int[])) return;
             String reason = param.args[2] instanceof String ? (String) param.args[2] : null;
-            if (!isAutoBgKillReason(reason)) return;
+            boolean protectBg = bgRetActive && isAutoBgKillReason(reason);
+            boolean protectStealth = stealthActive && isStealthCleanerReason(reason);
+            if (!protectBg && !protectStealth) return;
 
             int[] pids = (int[]) param.args[0];
             int[] adjs = (int[]) param.args[1];
@@ -310,7 +392,10 @@ public final class BgRetentionHooks {
                 synchronized (pidMap) {
                     for (int i = 0; i < pids.length; i++) {
                         Object pr = XposedHelpers.callMethod(pidMap, "get", pids[i]);
-                        if (pr != null && shouldProtectProcessRecord(pr)) {
+                        boolean shield = pr != null
+                                && ((protectBg && shouldProtectProcessRecord(pr))
+                                || (protectStealth && isStealthProtectProcessRecord(pr)));
+                        if (shield) {
                             keep[i] = false;
                         } else {
                             keep[i] = true;
@@ -426,6 +511,58 @@ public final class BgRetentionHooks {
         protected void beforeHookedMethod(MethodHookParam param) {
             if (!isActiveAndSafe()) return;
             param.setResult(null);
+        }
+    }
+
+    private static String extractTaskPkg(Object task) {
+        if (task == null) return null;
+        try {
+            Object ra = XposedHelpers.getObjectField(task, "realActivity");
+            if (ra instanceof ComponentName) {
+                String p = ((ComponentName) ra).getPackageName();
+                if (p != null && !p.isEmpty()) return p;
+            }
+            Object oa = XposedHelpers.getObjectField(task, "origActivity");
+            if (oa instanceof ComponentName) {
+                String p = ((ComponentName) oa).getPackageName();
+                if (p != null && !p.isEmpty()) return p;
+            }
+            Object inObj = XposedHelpers.getObjectField(task, "intent");
+            if (inObj instanceof Intent) {
+                Intent in = (Intent) inObj;
+                ComponentName cn = in.getComponent();
+                if (cn != null && cn.getPackageName() != null && !cn.getPackageName().isEmpty()) {
+                    return cn.getPackageName();
+                }
+                String p = in.getPackage();
+                if (p != null && !p.isEmpty()) return p;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static final class RecentTasksSnapshotHook extends XC_MethodHook {
+        @Override
+        protected void afterHookedMethod(MethodHookParam param) {
+            if (param.thisObject == null) return;
+            try {
+                Object listObj = XposedHelpers.getObjectField(param.thisObject, "mTasks");
+                if (!(listObj instanceof List)) return;
+                List<?> tasks = (List<?>) listObj;
+                int sz = tasks.size();
+                if (sz == 0) {
+                    sRecentPkgs = Collections.emptySet();
+                    return;
+                }
+                HashSet<String> next = new HashSet<String>(sz * 2);
+                for (int i = 0; i < sz; i++) {
+                    String pkg = extractTaskPkg(tasks.get(i));
+                    if (pkg != null && !pkg.isEmpty()) {
+                        next.add(pkg);
+                    }
+                }
+                sRecentPkgs = Collections.unmodifiableSet(next);
+            } catch (Throwable ignored) {}
         }
     }
 

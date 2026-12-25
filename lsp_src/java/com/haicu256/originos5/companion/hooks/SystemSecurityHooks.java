@@ -12,6 +12,7 @@ import com.haicu256.originos5.companion.HookEntry;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
+import java.util.Collections;
 import java.util.Set;
 
 /**
@@ -51,18 +52,21 @@ public final class SystemSecurityHooks {
         // 2. Unlock third-party launcher
         count += hookAll(cl, "com.android.server.pm.VivoPmsImpl", "goBackBbkHome", new BlockGoBackBbkHomeHook());
 
-        // 3. Disable FLAG_SECURE + hide Android 15 screen recording detection
+        // 3. Disable FLAG_SECURE + hide Android 14/15 screen recording, screenshot & sensitive content blocks
         count += hookAll(cl, "com.android.server.wm.WindowState", "isSecureLocked", new FlagSecureHook());
+        count += hookAll(cl, "com.android.server.wm.SensitiveContentPackages", "shouldBlockScreenCaptureForApp", new FlagSecureHook());
+        count += hookAll(cl, "com.android.server.wm.WindowManagerService", "notifyScreenshotListeners", new ScreenshotListenersHook());
         count += hookAll(cl, "com.android.server.wm.ScreenRecordingCallbackController", "register", new ScreenRecRegisterHook());
         count += hookAll(cl, "com.android.server.wm.ScreenRecordingCallbackController", "dispatchCallbacks", new ScreenRecDispatchHook());
 
         // 4. Block Silent / OTA Reboot
         count += hookAll(cl, "com.android.server.power.ShutdownThread", "reboot", new BlockSilentRebootHook());
 
-        // 5. StrongAuth Timeout (extend beyond 72h / 24h)
+        // 5. StrongAuth Timeout (extend beyond 72h / 24h + suppress AOSP 4h non-strong biometric idle timeout)
         count += hookAll(cl, "com.android.server.locksettings.VivoLockSettingsStrongAuthImpl", "getBBKStrongAuthTimeout", new StrongAuthTimeoutHook());
         count += hookAll(cl, "com.android.server.locksettings.VivoLockSettingsStrongAuthImpl", "getBBKNonStrongBiometricTimeout", new StrongAuthTimeoutHook());
         count += hookAll(cl, "com.android.server.locksettings.VivoLockSettingsStrongAuthImpl", "getBBKConvenienceLevelStrongauthTimeout", new StrongAuthTimeoutHook());
+        count += hookAll(cl, "com.android.server.locksettings.LockSettingsStrongAuth", "handleScheduleNonStrongBiometricIdleTimeout", new StrongAuthIdleSkipHook());
 
         // 6. Multi-Freeform handled by MultiFreeformHooks (OS 5 full engine + mini-grid + force all)
 
@@ -176,6 +180,16 @@ public final class SystemSecurityHooks {
         }
     }
 
+    private static final class ScreenshotListenersHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (ConfigStore.isEnabled("disable_flag_secure", false)) {
+                // WindowManagerService#notifyScreenshotListeners(int) returns List<ComponentName> (never null)
+                param.setResult(Collections.emptyList());
+            }
+        }
+    }
+
     private static final class ScreenRecRegisterHook extends XC_MethodHook {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) {
@@ -217,6 +231,15 @@ public final class SystemSecurityHooks {
         protected void beforeHookedMethod(MethodHookParam param) {
             if (ConfigStore.isEnabled("strongauth_72h", false)) {
                 param.setResult(Long.valueOf(EXTENDED_AUTH_TIMEOUT_MS));
+            }
+        }
+    }
+
+    private static final class StrongAuthIdleSkipHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            if (ConfigStore.isEnabled("strongauth_72h", false)) {
+                param.setResult(null);
             }
         }
     }

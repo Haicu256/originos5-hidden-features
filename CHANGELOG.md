@@ -1,5 +1,20 @@
 # Nhật ký thay đổi
 
+## v3.2.1 (versionCode 321) — Kích sáng ngoài trời HBM trên thanh sáng gốc, Phạm vi giữ đa nhiệm & Vá lỗi OriginOS 5
+- **Kích sáng ngoài trời (`force_hbm_boost` · tới `15412` / ~1.157 nits) tích hợp thanh sáng gốc:**
+  - Mặc định kiểu 2B (`hbm_mode=slider_85_100`): kéo `< 85%` giữ sáng SDR gốc, kéo vùng `85–100%` tăng mượt qua các nấc HBM `1..opt_hbm_level` (tối đa nấc `6`) qua `VivoLcmSre` (`vivo_max_hbm_limit=-1`, bỏ giới hạn 15 phút, tự nhả bảo vệ OLED khi tắt màn hình hoặc nhiệt pin `>= 45°C`). Tắt công tắc là trả thanh sáng gốc 100%.
+  - Tô nổi **vùng cam-hổ phách 85–100% + vạch ranh giới** trực tiếp trên thanh sáng Trung tâm điều khiển (`VivoQsSeekBar` dọc/ngang/mirror, loại trừ thanh âm lượng) và thanh sáng cổ điển (`ToggleSeekBar`), đồng bộ tức thì qua `ContentObserver`.
+  - Bổ sung 3 chế độ điều khiển (`slider_85_100` / `slider_max` `>= 98%` / `always_on`) và chọn trần nấc HBM `1–6` trong **Tùy chỉnh chi tiết** (đủ 5 ngôn ngữ).
+- **Phạm vi bảo vệ cho Giữ đa nhiệm nền (`opt_bg_retention_mode`):**
+  - Thêm 3 chế độ: `Tất cả app người dùng` (mặc định), `Chỉ app đang có trong tab Đa nhiệm`, và `App trong tab Đa nhiệm + App chỉ định` — đọc trực tiếp snapshot `RecentTasks.mTasks` không khóa trong `system_server`.
+- **Vá triệt để Giữ nền tàng hình (`recents_stealth`) trên OriginOS 5:**
+  - Chặn đầy đủ đường kill khi vuốt Đa nhiệm trên OriginOS 5 (`ActivityTaskSupervisor#removeTask` & `cleanUpRemovedTask`, `ATMS#removeTaskIfKillNeeded`, `AMS#killBackgroundProcesses`, `forceStopPackage*` từ UpSlide/RMS và `VivoRmsKillHook` `single-cleaner`) trong khi vẫn cho phép Buộc dừng thủ công từ Cài đặt và gỡ/cài lại app.
+- **Vá tương thích Android 14/15 & Soft Reboot:**
+  - `disable_flag_secure`: bổ sung hook `SensitiveContentPackages#shouldBlockScreenCaptureForApp` và `WindowManagerService#notifyScreenshotListeners` (trả `Collections.emptyList()`).
+  - `strongauth_72h`: bổ sung hook `LockSettingsStrongAuth#handleScheduleNonStrongBiometricIdleTimeout`.
+  - Thêm heartbeat xác thực PID `/data/system/o5hf_active` giúp WebUI nhận diện chính xác trạng thái LSPosed ngay cả khi `logd` lỗi sau Soft Reboot.
+- **73 tính năng · 12 danh sách app · 16 tùy chọn chi tiết** (giữ nguyên toàn bộ cấu hình cũ khi nâng cấp).
+
 ## v3.2.0 (versionCode 320) — Gói nâng cấp OriginOS 5 toàn diện & WebUI 5 ngôn ngữ (VI / EN / RU / ZH-CN / ZH-TW)
 - **WebUI đa ngôn ngữ (Tiếng Việt / English / Русский / 简体中文 / 繁體中文)**:
   - Thêm nút chọn ngôn ngữ ngay trên thanh tiêu đề (`Tự động theo ngôn ngữ máy` hoặc chọn cố định 1 trong 5 ngôn ngữ).
